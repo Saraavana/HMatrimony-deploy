@@ -24,5 +24,5 @@ The app will run on `http://localhost:3000`.
 
 ## Current status
 
-- The frontend is based on the supplied design prototype from `/Users/Saravana1577/Downloads/Halal Interactions/Web app`.
+- The frontend is based on the supplied design prototype.
 - Terraform is scaffolded and ready for AWS-specific resources once you provide the required infrastructure inputs.
