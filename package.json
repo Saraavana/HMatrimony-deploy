@@ -1,0 +1,14 @@
+{
+  "name": "halal-interactions",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "services/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @halal-interactions/web",
+    "build": "npm run build --workspace @halal-interactions/web",
+    "start": "npm run start --workspace @halal-interactions/web",
+    "lint": "npm run lint --workspace @halal-interactions/web"
+  }
+}
