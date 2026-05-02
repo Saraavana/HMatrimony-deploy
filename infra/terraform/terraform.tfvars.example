@@ -7,6 +7,11 @@ container_port = 6001
 
 github_repository = "testenqa/HMatrimony"
 
+enable_auth_lambdas          = false
+auth_lambda_image_tag        = "dev"
+auth_otp_max_attempts        = 3
+twilio_verify_default_channel = "sms"
+
 tags = {
   Owner = "team"
 }

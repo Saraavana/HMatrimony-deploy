@@ -23,14 +23,24 @@ output "cognito_web_client_id" {
   value       = aws_cognito_user_pool_client.web.id
 }
 
-output "msg91_secret_arn" {
-  description = "Secrets Manager secret ARN reserved for MSG91 configuration."
-  value       = aws_secretsmanager_secret.msg91.arn
+output "twilio_secret_arn" {
+  description = "Secrets Manager secret ARN reserved for Twilio Verify configuration."
+  value       = aws_secretsmanager_secret.twilio.arn
 }
 
 output "ecr_repository_urls" {
   description = "ECR repository URLs for app containers."
   value       = { for name, repository in aws_ecr_repository.app : name => repository.repository_url }
+}
+
+output "auth_lambda_ecr_repository_urls" {
+  description = "ECR repository URLs for Cognito custom-auth Lambda container images."
+  value       = { for name, repository in aws_ecr_repository.auth_lambda : name => repository.repository_url }
+}
+
+output "auth_lambda_function_arns" {
+  description = "Cognito custom-auth Lambda ARNs. Empty until enable_auth_lambdas is true."
+  value       = var.enable_auth_lambdas ? { for name, lambda in module.auth_lambdas : name => lambda.function_arn } : {}
 }
 
 output "ecs_cluster_name" {

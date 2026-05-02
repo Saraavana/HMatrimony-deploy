@@ -104,6 +104,17 @@ resource "aws_cognito_user_pool" "users" {
   mfa_configuration   = "OFF"
   username_attributes = ["phone_number"]
 
+  dynamic "lambda_config" {
+    for_each = var.enable_auth_lambdas ? [1] : []
+
+    content {
+      pre_sign_up                    = module.auth_lambdas["pre_sign_up"].function_arn
+      define_auth_challenge          = module.auth_lambdas["define_auth_challenge"].function_arn
+      create_auth_challenge          = module.auth_lambdas["create_auth_challenge"].function_arn
+      verify_auth_challenge_response = module.auth_lambdas["verify_auth_challenge_response"].function_arn
+    }
+  }
+
   account_recovery_setting {
     recovery_mechanism {
       name     = "verified_phone_number"
@@ -131,6 +142,10 @@ resource "aws_cognito_user_pool" "users" {
       min_length = 7
     }
   }
+
+  depends_on = [
+    aws_lambda_permission.allow_cognito_auth
+  ]
 }
 
 resource "aws_cognito_user_pool_client" "web" {
@@ -155,9 +170,9 @@ resource "aws_cognito_user_pool_client" "web" {
   }
 }
 
-resource "aws_secretsmanager_secret" "msg91" {
-  name                    = "${local.name_prefix}/msg91"
-  description             = "MSG91 credentials and template IDs for Cognito custom phone OTP Lambda triggers."
+resource "aws_secretsmanager_secret" "twilio" {
+  name                    = "${local.name_prefix}/twilio"
+  description             = "Twilio Verify credentials and service SID for Cognito custom phone OTP Lambda triggers."
   recovery_window_in_days = 7
 }
 

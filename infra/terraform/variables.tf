@@ -46,6 +46,30 @@ variable "github_repository" {
   default     = "testenqa/HMatrimony"
 }
 
+variable "enable_auth_lambdas" {
+  description = "Create Cognito custom-auth Lambda functions and attach them to the user pool. Set true only after auth Lambda images are pushed to ECR."
+  type        = bool
+  default     = false
+}
+
+variable "auth_lambda_image_tag" {
+  description = "ECR image tag used by all Cognito custom-auth Lambda functions."
+  type        = string
+  default     = "dev"
+}
+
+variable "auth_otp_max_attempts" {
+  description = "Maximum number of failed OTP attempts before Cognito fails the custom auth session."
+  type        = number
+  default     = 3
+}
+
+variable "twilio_verify_default_channel" {
+  description = "Default Twilio Verify channel used by the create-auth-challenge Lambda."
+  type        = string
+  default     = "sms"
+}
+
 variable "local_allowed_origins" {
   description = "Local web origins allowed to upload media directly to S3 during development."
   type        = list(string)

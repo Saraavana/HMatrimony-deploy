@@ -1,5 +1,5 @@
 # Services
 
-This directory is reserved for future backend and supporting services.
+This directory contains backend and supporting service code.
 
-No service implementation has been added yet.
+- `lambda/auth`: Cognito custom-auth Lambda containers for Twilio Verify phone OTP.

@@ -37,9 +37,12 @@ The main stack creates:
 
 - Private S3 media bucket with public access blocked, versioning, encryption, CORS for localhost, and TLS-only bucket policy.
 - Cognito user pool and public web client configured for custom phone OTP auth.
-- Secrets Manager secret placeholder for MSG91 credentials and template IDs.
+- Secrets Manager secret placeholder for Twilio Verify credentials and service SID.
+- ECR repositories for the three Cognito custom-auth Lambda images.
 - ECR repositories for `web`, `api`, and `worker` containers.
 - ECS cluster and CloudWatch log groups for future Fargate services.
 - GitHub Actions OIDC provider and deploy role for `testenqa/HMatrimony`.
 
-The stack does not yet create RDS, ElastiCache, ALB, CloudFront, Route 53, ECS services, or Lambda OTP triggers. Those should be added after the backend API/auth flow is scaffolded and verified locally.
+By default, `enable_auth_lambdas = false`. This lets the first apply create ECR repositories before Lambda image URIs exist. After pushing the auth Lambda images, set `enable_auth_lambdas = true` and apply again to create the functions and attach them to Cognito.
+
+The stack does not yet create RDS, ElastiCache, ALB, CloudFront, Route 53, or ECS services. Those should be added after the backend API/auth flow is scaffolded and verified locally.

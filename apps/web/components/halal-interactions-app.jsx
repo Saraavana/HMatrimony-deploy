@@ -233,9 +233,9 @@ const STORAGE_KEY = "mehr_state_v1";
 const defaultState = {
   pov: "sister",
   step: "landing",
-  auth: { phone: "", otp: "", verified: false },
+  auth: { phone: "", phoneE164: "", otp: "", session: "", tokens: null, verified: false },
   kycChosen: null,
-  intent: { ready: "", monogamy: "", revert: false },
+  intent: { ready: "", revert: false },
   wali: { invited: false, name: "", phone: "", relation: "Father" },
   biodata: {
     dob: "1998-03-14",
@@ -828,7 +828,39 @@ function PreviewCard({ name, age, city, tag, match, style }) {
 function Signup({ state, set }) {
   const [phone, setPhone] = oS(state.auth.phone || "");
   const [country, setCountry] = oS("+91");
+  const [loading, setLoading] = oS(false);
+  const [error, setError] = oS("");
   const valid = phone.replace(/\D/g, "").length >= 8;
+
+  const sendCode = async () => {
+    if (!valid || loading) {
+      return;
+    }
+
+    const phoneE164 = normalizePhoneNumber(country, phone);
+    setLoading(true);
+    setError("");
+
+    try {
+      const result = await startCustomAuth(phoneE164);
+      set({
+        auth: {
+          ...state.auth,
+          phone: `${country} ${phone}`,
+          phoneE164,
+          session: result.Session || "",
+          otp: "",
+          tokens: null,
+          verified: false,
+        },
+        step: "otp",
+      });
+    } catch (requestError) {
+      setError(requestError.message || "Could not send OTP. Check Cognito and Twilio configuration.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <AuthShell step={1} total={6} title="Your phone number" sub="We&apos;ll send you a 6-digit code, or use a social account.">
@@ -856,6 +888,8 @@ function Signup({ state, set }) {
       <div style={{ display: "grid", gridTemplateColumns: "100px 1fr", gap: 8 }}>
         <select className="select" value={country} onChange={(event) => setCountry(event.target.value)}>
           <option>+91</option>
+          <option>+65</option>
+          <option>+966</option>
           <option>+971</option>
           <option>+1</option>
           <option>+44</option>
@@ -873,13 +907,17 @@ function Signup({ state, set }) {
       <button
         className="btn btn-primary btn-lg"
         style={{ width: "100%", marginTop: 18 }}
-        disabled={!valid}
-        onClick={() => {
-          set({ auth: { ...state.auth, phone: `${country} ${phone}` }, step: "otp" });
-        }}
+        disabled={!valid || loading}
+        onClick={sendCode}
       >
-        Send code <I.arrow size={16} />
+        {loading ? "Sending..." : "Send code"} <I.arrow size={16} />
       </button>
+
+      {error ? (
+        <p style={{ fontSize: 12, color: "#a33a2a", marginTop: 12 }}>
+          {error}
+        </p>
+      ) : null}
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "26px 0 18px", color: "var(--muted)" }}>
         <hr className="divider" style={{ flex: 1 }} />
@@ -907,6 +945,8 @@ function Signup({ state, set }) {
 function Otp({ state, set }) {
   const [code, setCode] = oS(["", "", "", "", "", ""]);
   const [seconds, setSeconds] = oS(42);
+  const [loading, setLoading] = oS(false);
+  const [error, setError] = oS("");
   const refs = oR([]);
 
   oE(() => {
@@ -917,6 +957,44 @@ function Otp({ state, set }) {
   oE(() => {
     refs.current[0]?.focus();
   }, []);
+
+  const verifyCode = async (nextCode) => {
+    if (loading) {
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const result = await respondToCustomChallenge(
+        state.auth.phoneE164 || state.auth.phone,
+        state.auth.session,
+        nextCode,
+      );
+
+      if (!result.AuthenticationResult) {
+        throw new Error("OTP was not accepted. Please check the code and try again.");
+      }
+
+      set({
+        auth: {
+          ...state.auth,
+          otp: nextCode,
+          tokens: result.AuthenticationResult,
+          verified: true,
+          session: "",
+        },
+        step: "kyc",
+      });
+    } catch (requestError) {
+      setError(requestError.message || "Could not verify OTP. Please try again.");
+      setCode(["", "", "", "", "", ""]);
+      refs.current[0]?.focus();
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const onChange = (index, value) => {
     const char = value.replace(/\D/g, "").slice(-1);
@@ -929,7 +1007,7 @@ function Otp({ state, set }) {
     }
 
     if (next.join("").length === 6) {
-      setTimeout(() => set({ auth: { ...state.auth, otp: next.join(""), verified: true }, step: "kyc" }), 350);
+      verifyCode(next.join(""));
     }
   };
 
@@ -959,21 +1037,36 @@ function Otp({ state, set }) {
             onKeyDown={(event) => onKey(index, event)}
             inputMode="numeric"
             maxLength="1"
+            disabled={loading}
           />
         ))}
       </div>
+
+      {loading ? (
+        <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 12 }}>
+          Verifying code...
+        </p>
+      ) : null}
+
+      {error ? (
+        <p style={{ fontSize: 12, color: "#a33a2a", marginTop: 12 }}>
+          {error}
+        </p>
+      ) : null}
 
       <div style={{ marginTop: 18, fontSize: 13, color: "var(--muted)" }}>
         {seconds > 0 ? (
           <>Resend in 0:{String(seconds).padStart(2, "0")}</>
         ) : (
-          <button className="btn btn-quiet btn-sm" style={{ padding: 0, color: "var(--teal)" }}>
+          <button
+            className="btn btn-quiet btn-sm"
+            style={{ padding: 0, color: "var(--teal)" }}
+            onClick={() => set({ step: "signup" })}
+          >
             Resend code
           </button>
         )}
       </div>
-
-      <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 14, fontStyle: "italic" }}>Hint: type any 6 digits to continue.</p>
     </AuthShell>
   );
 }
@@ -1040,10 +1133,9 @@ function Kyc({ set }) {
 function Intent({ state, set }) {
   const [value, setValue] = oS({
     ready: state.intent.ready,
-    monogamy: state.intent.monogamy,
     revert: state.intent.revert,
   });
-  const ready = value.ready && value.monogamy;
+  const ready = value.ready;
 
   return (
     <AuthShell
@@ -1060,20 +1152,6 @@ function Intent({ state, set }) {
             key={option}
             className={`option${value.ready === option ? " selected" : ""}`}
             onClick={() => setValue({ ...value, ready: option })}
-          >
-            {option}
-            <span className="check" />
-          </button>
-        ))}
-      </div>
-
-      <div className="label">On polygyny</div>
-      <div style={{ display: "grid", gap: 8, marginBottom: 22 }}>
-        {["Monogamy only", "Open to discussion", "Already married, seeking second"].map((option) => (
-          <button
-            key={option}
-            className={`option${value.monogamy === option ? " selected" : ""}`}
-            onClick={() => setValue({ ...value, monogamy: option })}
           >
             {option}
             <span className="check" />
@@ -1877,6 +1955,95 @@ const TYPES = {
     grow: ["Expressing affection", "Embracing the unplanned", "Sharing inner life"],
   },
 };
+
+const COGNITO_REGION = process.env.NEXT_PUBLIC_AWS_REGION || "ap-south-1";
+const COGNITO_CLIENT_ID = process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID || "";
+const COGNITO_ENDPOINT = `https://cognito-idp.${COGNITO_REGION}.amazonaws.com/`;
+
+function normalizePhoneNumber(countryCode, phone) {
+  const digits = phone.replace(/\D/g, "");
+  const country = countryCode.replace(/\D/g, "");
+  return `+${country}${digits}`;
+}
+
+function randomCognitoPassword() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  const suffix = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `Hi-${suffix}aA1!`;
+}
+
+function cognitoErrorMessage(payload, fallback = "Cognito request failed.") {
+  return payload?.message || payload?.Message || payload?.__type || fallback;
+}
+
+async function cognitoRequest(target, payload) {
+  if (!COGNITO_CLIENT_ID) {
+    throw new Error("Missing NEXT_PUBLIC_COGNITO_CLIENT_ID in apps/web/.env.local.");
+  }
+
+  const response = await fetch(COGNITO_ENDPOINT, {
+    method: "POST",
+    headers: {
+      "content-type": "application/x-amz-json-1.1",
+      "x-amz-target": `AWSCognitoIdentityProviderService.${target}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const error = new Error(cognitoErrorMessage(data));
+    error.code = data.__type?.split("#").pop();
+    throw error;
+  }
+
+  return data;
+}
+
+async function signUpPhoneUser(phoneE164) {
+  try {
+    await cognitoRequest("SignUp", {
+      ClientId: COGNITO_CLIENT_ID,
+      Username: phoneE164,
+      Password: randomCognitoPassword(),
+      UserAttributes: [
+        {
+          Name: "phone_number",
+          Value: phoneE164,
+        },
+      ],
+    });
+  } catch (error) {
+    if (error.code !== "UsernameExistsException") {
+      throw error;
+    }
+  }
+}
+
+async function startCustomAuth(phoneE164) {
+  await signUpPhoneUser(phoneE164);
+  return cognitoRequest("InitiateAuth", {
+    ClientId: COGNITO_CLIENT_ID,
+    AuthFlow: "CUSTOM_AUTH",
+    AuthParameters: {
+      USERNAME: phoneE164,
+    },
+  });
+}
+
+async function respondToCustomChallenge(phoneE164, session, code) {
+  return cognitoRequest("RespondToAuthChallenge", {
+    ClientId: COGNITO_CLIENT_ID,
+    ChallengeName: "CUSTOM_CHALLENGE",
+    Session: session,
+    ChallengeResponses: {
+      USERNAME: phoneE164,
+      ANSWER: code,
+    },
+  });
+}
 
 function PersonalityResult({ state, set }) {
   const type = state.personality.type || "INTJ";

@@ -9,7 +9,8 @@ The product serves Muslim singles and their families who need a privacy-consciou
 ## Scope
 - Next.js frontend under `apps/web`, runnable locally on port `6001`.
 - AWS infrastructure under `infra/terraform`, initially targeting `ap-south-1` with profile `halalInt-dev`.
-- Minimum dev cloud foundation: Cognito, private S3 media storage, MSG91 secret placeholder, ECR repositories, ECS cluster shell, CloudWatch logs, and GitHub Actions OIDC role.
+- Minimum dev cloud foundation: Cognito, private S3 media storage, Twilio Verify secret placeholder, ECR repositories, ECS cluster shell, CloudWatch logs, and GitHub Actions OIDC role.
+- Cognito custom-auth Lambda containers under `services/lambda/auth` for Twilio Verify phone OTP.
 - Local development dependencies via Docker Compose for PostgreSQL, Redis, and MinIO.
 
 ## Non-Goals
@@ -19,7 +20,7 @@ The product serves Muslim singles and their families who need a privacy-consciou
 
 ## Constraints
 - Indian user data must remain in `ap-south-1` for the MVP.
-- Phone OTP is the MVP authentication path, implemented with Cognito custom auth and MSG91 once MSG91 credentials/templates are available.
+- Phone OTP is the MVP authentication path, implemented with Cognito custom auth and Twilio Verify once Twilio credentials and a Verify Service SID are available.
 - Profile photos and documents must be private by default, with access brokered by the application using signed URLs or equivalent authorization.
 - Terraform changes must start with `plan` only until explicitly approved for `apply`.
 
@@ -33,3 +34,6 @@ The product serves Muslim singles and their families who need a privacy-consciou
 - Decision: Keep the first AWS stack essential and defer always-on compute/database services.
   Why: It supports local development and CI/CD preparation without starting unnecessary runtime costs before the backend is implemented.
   Tradeoff: A later Terraform iteration must add backend runtime modules before cloud deployment is complete.
+- Decision: Deploy Cognito auth triggers as Lambda container images using a two-phase Terraform flow.
+  Why: Terraform can create ECR repositories and Lambda functions, but it should not build and push Docker images as part of infrastructure state.
+  Tradeoff: Initial auth deployment requires one apply to create ECR repositories, a Docker build/push step, then a second apply to create and attach Lambda triggers.

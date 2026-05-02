@@ -3,7 +3,7 @@
 ## Current Direction
 
 - Region: `ap-south-1` for India-first launch and data residency.
-- MVP auth: Cognito user pool with custom phone OTP, backed by MSG91 once credentials and approved templates are available.
+- MVP auth: Cognito user pool with custom phone OTP, backed by Twilio Verify once credentials and a Verify Service SID are available.
 - MVP media: ordinary private S3 bucket, not S3 Files.
 - MVP local runtime: Next.js on `http://localhost:6001`, plus Docker Compose for PostgreSQL, Redis, and MinIO.
 - MVP cloud runtime: keep the first Terraform stack minimal; defer RDS, ElastiCache, Fargate services, ALB, CloudFront, and domain resources until the backend API shape is committed.
@@ -41,17 +41,18 @@ AppSync subscriptions can work for real-time chat delivery, especially if the fr
 
 The safer MVP path is to ship the backend data model first, then choose AppSync only if GraphQL subscriptions clearly reduce complexity.
 
-## MSG91 Setup Steps
+## Twilio Verify Setup Steps
 
-1. Create a MSG91 account.
-2. Complete business/KYC requirements.
-3. For India SMS, complete DLT registration with an approved telecom DLT portal if MSG91 does not handle it for your sender/template.
-4. Create an OTP sender ID and OTP template.
-5. Get the MSG91 auth key, template ID, and sender ID.
-6. Store those values in AWS Secrets Manager under the Terraform-created secret.
-7. Add Cognito custom auth Lambda triggers: define challenge, create challenge, and verify challenge.
-8. Add resend cooldowns, attempt limits, and Redis-backed or Cognito-session-backed rate limiting.
-9. Test with Indian phone numbers before production launch.
+1. Create or upgrade a Twilio account.
+2. Create a Verify Service in Twilio Console.
+3. Enable the initial verification channel as `sms`; add WhatsApp or voice later if conversion or deliverability requires fallback.
+4. Create a restricted Twilio API key for backend use instead of putting the master Auth Token in application runtime.
+5. Store the Account SID, API Key SID, API Key Secret, Verify Service SID, and default channel in AWS Secrets Manager under the Terraform-created secret.
+6. Add Cognito custom auth Lambda triggers: define challenge, create challenge, and verify challenge.
+7. In the create-challenge trigger, call Twilio Verify `Verifications` with the user's E.164 phone number and selected channel.
+8. In the verify-challenge trigger, call Twilio Verify `VerificationCheck` with the user's E.164 phone number and submitted code.
+9. Add local rate limits, resend cooldowns, and abuse controls in addition to Twilio Verify protections.
+10. Test India, Singapore, Saudi Arabia, and UAE phone numbers before production launch; country-specific sender and regulatory rules can affect SMS conversion.
 
 ## Social Login
 

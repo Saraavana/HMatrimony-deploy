@@ -12,7 +12,24 @@
       ],
       "status": "blocked",
       "last_verified_at": null,
-      "notes": "Implementation is complete for the essential foundation, but full verification is blocked until aws sso login refreshes halalInt-dev and Terraform can download the AWS provider from registry.terraform.io. Local port binding is blocked in the sandbox, but npm run build succeeds."
+      "notes": "Implementation is complete for the essential foundation and OTP provider direction is now Twilio Verify. Terraform validate and plan now run with halalInt-dev. Local port binding is blocked in the sandbox, but npm run build succeeds."
+    },
+    {
+      "id": "AUTH-1",
+      "priority": 2,
+      "description": "Add Cognito custom-auth Lambda containers and Terraform wiring for Twilio Verify OTP.",
+      "verification_steps": [
+        "Run Python syntax checks for all auth Lambda handlers.",
+        "Run Terraform formatting and validation.",
+        "Apply Terraform once with enable_auth_lambdas=false to create ECR repositories.",
+        "Build and push all auth Lambda container images to ECR.",
+        "Apply Terraform again with enable_auth_lambdas=true to attach Cognito Lambda triggers.",
+        "Run an end-to-end phone OTP login against Cognito.",
+        "Verify browser Network tab shows Cognito calls from localhost."
+      ],
+      "status": "blocked",
+      "last_verified_at": null,
+      "notes": "Source, Terraform wiring, and frontend Cognito calls are in place. Existing AWS state has the original three auth Lambdas. A new pre-sign-up Lambda was added for browser-created users; cloud verification requires applying its ECR repository, pushing its image, applying with enable_auth_lambdas=true, and testing Cognito OTP."
     }
   ]
 }
