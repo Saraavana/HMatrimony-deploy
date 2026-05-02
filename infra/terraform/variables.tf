@@ -25,7 +25,7 @@ variable "domain_name" {
 variable "container_port" {
   description = "Application port exposed by the web app container."
   type        = number
-  default     = 3000
+  default     = 6000
 }
 
 variable "tags" {

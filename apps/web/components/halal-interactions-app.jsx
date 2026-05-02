@@ -79,7 +79,7 @@ const Star8 = ({ size = 28, color = "currentColor", stroke = 1 }) => (
   </svg>
 );
 
-const Logo = ({ size = 22, label = "Mehr" }) => (
+const Logo = ({ size = 22, label = "Halal Interactions" }) => (
   <span
     style={{
       display: "inline-flex",
@@ -398,7 +398,7 @@ function Sidebar({ state, set, completion }) {
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ fontSize: 13, fontWeight: 500 }}>{state.pov === "sister" ? "Aisha" : "Omar"}</div>
             <div style={{ fontSize: 11, color: "var(--muted)" }}>
-              {state.pov === "sister" ? "Sister" : "Brother"} - {state.biodata.city}
+              {state.pov === "sister" ? "Female user" : "Male user"} · {state.biodata.city}
             </div>
           </div>
           <button
@@ -440,13 +440,13 @@ function AuthShell({ children, eyebrow, title, sub, step, total }) {
         <div style={{ position: "absolute", top: -100, right: -100, opacity: 0.08 }}>
           <Star8 size={420} color="var(--cream)" stroke={0.5} />
         </div>
-        <Logo label="Mehr" />
+        <Logo label="Halal Interactions" />
         <div style={{ position: "relative", zIndex: 1 }}>
           <Ornament color="rgba(246,241,231,0.4)" />
           <div style={{ marginTop: 16, fontFamily: "var(--serif)", fontSize: 38, lineHeight: 1.05, letterSpacing: "-0.02em" }}>
             Marriage,
             <br />
-            with adab.
+            with madhab.
           </div>
           <p style={{ marginTop: 16, color: "rgba(246,241,231,0.75)", maxWidth: 420, fontSize: 15 }}>
             A trustworthy matrimonial platform built on Islamic values, not dating tropes. Anonymised previews, family-first,
@@ -536,7 +536,7 @@ function AppHeader({ title, eyebrow, back, right }) {
 
 const SECTIONS = [
   { id: "biodata", t: "Basic biodata", s: "Age, city, education, profession", w: 0.2, key: "biodata" },
-  { id: "islamic", t: "Islamic profile", s: "Prayer, madhab, diet, hijab or beard", w: 0.2, key: "islamic" },
+  { id: "islamic", t: "Islamic profile", s: "Prayer, madhab, diet, hijab/beard", w: 0.2, key: "islamic" },
   { id: "goals", t: "Goals and marriage prefs", s: "Children, timeline, lifestyle", w: 0.18, key: "goals" },
   { id: "dealbreakers", t: "Deal breakers", s: "Hard filters - never surfaced if violated", w: 0.12, key: "dealbreakers" },
   { id: "photos", t: "Photos", s: "Watermarked, blurred to opposite gender", w: 0.2, key: "photos" },
@@ -617,9 +617,7 @@ function Landing({ set }) {
           }}
         >
           <div className="hero-copy">
-            <div className="eyebrow" style={{ marginBottom: 18 }}>
-              الزواج بأدب - marriage with adab
-            </div>
+            <div className="eyebrow" style={{ marginBottom: 18 }}>Marriage with madhab</div>
             <h1 className="serif" style={{ fontSize: "clamp(44px, 6.5vw, 84px)", letterSpacing: "-0.025em" }}>
               Find a spouse,
               <br />
@@ -798,7 +796,7 @@ function Landing({ set }) {
 
       <footer style={{ padding: "32px 0", fontSize: 12, color: "var(--muted)", borderTop: "1px solid var(--line)" }}>
         <div className="container" style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
-          <span>Copyright Mehr - A matrimonial platform - Not a dating app</span>
+          <span>Copyright Halal Interactions - A matrimonial platform - Not a dating app</span>
           <span>Privacy - Terms - Grievance Officer</span>
         </div>
       </footer>
@@ -1053,7 +1051,7 @@ function Intent({ state, set }) {
       total={6}
       eyebrow="Mandatory - not casual"
       title="Your intent"
-      sub="This is not a dating app. We ask everyone the same. Your answers are private and time-stamped for our integrity audit."
+      sub="This isn't a dating app. We ask everyone the same. Your answers are private and time-stamped for our integrity audit."
     >
       <div className="label">Are you actively seeking marriage?</div>
       <div style={{ display: "grid", gap: 8, marginBottom: 22 }}>
@@ -1454,7 +1452,7 @@ function Goals({ state, set }) {
       <AppHeader
         back={() => set({ step: "profile-hub" })}
         eyebrow="Profile - 3 of 5"
-        title="Goals and marriage preferences"
+        title="Goals & marriage preferences"
         right={<button className="btn btn-primary btn-sm" onClick={save}>Save and continue</button>}
       />
       <div style={{ padding: "32px", maxWidth: 760 }}>
@@ -1561,7 +1559,7 @@ function Photos({ state, set }) {
       <div style={{ padding: "32px", maxWidth: 880 }}>
         <p style={{ marginBottom: 22, color: "var(--muted)", maxWidth: 600 }}>
           {state.pov === "sister"
-            ? "You see your photos clearly. They appear blurred to brothers until 7 days of active conversation and mutual reveal."
+            ? "You see your photos clearly. They appear blurred to male users until 7 days of active conversation + mutual reveal."
             : "Your photos are visible to potential matches. Sisters' photos appear blurred to you by default."}
         </p>
 
@@ -1994,7 +1992,7 @@ function PersonalityResult({ state, set }) {
         </div>
 
         <p style={{ marginTop: 26, fontSize: 13, color: "var(--muted)", fontStyle: "italic", textAlign: "center" }}>
-          Personality is one lens. Contributes about 5% to the Character dimension - never blocks a match.
+          Personality is one lens. Contributes ~5% to the Character dimension - never blocks a match.
         </p>
       </div>
     </>
@@ -2082,7 +2080,7 @@ const PROFILES_FOR_SISTER = [
     hijab: "Trimmed beard",
     match: 79,
     type: "ISTJ",
-    about: "Steady, patient. I value a wife who is honest, principled, and family-oriented. Open to settling anywhere with adab and amenities.",
+    about: "Steady, patient. I value a wife who is honest, principled, and family-oriented. Open to settling anywhere with deen and amenities.",
     goals: { children: "Want, inshaAllah", timeline: "Ready now", relocate: "Internationally" },
   },
   {
@@ -2328,7 +2326,7 @@ function ProfileRead({ state, set }) {
               </div>
             </Section>
 
-            <Section title="Goals and timeline">
+            <Section title="Goals & timeline">
               <div className="resp-3" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
                 <Stat label="Children" value={profile.goals.children} />
                 <Stat label="Ready" value={profile.goals.timeline} />

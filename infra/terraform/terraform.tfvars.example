@@ -2,7 +2,7 @@ project_name   = "halal-interactions"
 environment    = "dev"
 aws_region     = "eu-central-1"
 domain_name    = null
-container_port = 3000
+container_port = 6000
 
 tags = {
   Owner = "team"

@@ -20,7 +20,7 @@ npm install
 npm run dev
 ```
 
-The app will run on `http://localhost:3000`.
+The app runs on `http://localhost:6000`.
 
 ## Current status
 
