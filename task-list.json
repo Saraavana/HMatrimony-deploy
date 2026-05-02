@@ -1,0 +1,18 @@
+{
+  "tasks": [
+    {
+      "id": "INFRA-1",
+      "priority": 1,
+      "description": "Create the essential AWS dev foundation and local dependency setup for Halal Interactions.",
+      "verification_steps": [
+        "Confirm the app defaults to port 6001.",
+        "Run Terraform formatting across infra/terraform.",
+        "Run Terraform plan for the main stack with profile halalInt-dev after AWS SSO is logged in.",
+        "Run the frontend locally with npm run dev."
+      ],
+      "status": "blocked",
+      "last_verified_at": null,
+      "notes": "Implementation is complete for the essential foundation, but full verification is blocked until aws sso login refreshes halalInt-dev and Terraform can download the AWS provider from registry.terraform.io. Local port binding is blocked in the sandbox, but npm run build succeeds."
+    }
+  ]
+}

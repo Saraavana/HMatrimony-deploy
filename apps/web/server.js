@@ -3,8 +3,8 @@ const next = require("next");
 
 const mode = process.argv[2] || "dev";
 const dev = mode === "dev";
-const hostname = "0.0.0.0";
-const port = 6001;
+const hostname = process.env.HOSTNAME || "127.0.0.1";
+const port = Number(process.env.PORT || 6001);
 
 const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();

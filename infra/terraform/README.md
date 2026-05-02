@@ -1,11 +1,45 @@
-# Terraform Scaffold
+# Terraform
 
-This directory contains the initial Terraform structure for AWS deployment.
+This directory contains the essential AWS dev foundation for Halal Interactions.
 
-The current scaffold sets up:
+## Region and profile
 
-- Terraform and AWS provider version constraints
-- shared variables and tags
-- a baseline layout for future networking, compute, storage, DNS, and observability resources
+- Region: `ap-south-1` for India-first data residency.
+- Local AWS profile: `halalInt-dev`.
+- GitHub OIDC repository: `testenqa/HMatrimony`.
 
-Once you provide the AWS infrastructure inputs, the next step is to add the concrete resources and environment configuration here.
+## One-time remote state bootstrap
+
+Terraform cannot create its own remote backend in the same configuration that uses it. Use `bootstrap/` once to create the state bucket and DynamoDB lock table:
+
+```bash
+aws sso login --profile halalInt-dev
+cd infra/terraform/bootstrap
+terraform init
+terraform plan -var-file=terraform.tfvars.example
+```
+
+After you approve, run `terraform apply` in this bootstrap directory and copy the output values into a backend block for the main stack.
+
+## Main dev stack
+
+For now, use local state and run a plan only:
+
+```bash
+aws sso login --profile halalInt-dev
+aws sts get-caller-identity --profile halalInt-dev
+cd infra/terraform
+terraform init
+terraform plan -var-file=terraform.tfvars.example
+```
+
+The main stack creates:
+
+- Private S3 media bucket with public access blocked, versioning, encryption, CORS for localhost, and TLS-only bucket policy.
+- Cognito user pool and public web client configured for custom phone OTP auth.
+- Secrets Manager secret placeholder for MSG91 credentials and template IDs.
+- ECR repositories for `web`, `api`, and `worker` containers.
+- ECS cluster and CloudWatch log groups for future Fargate services.
+- GitHub Actions OIDC provider and deploy role for `testenqa/HMatrimony`.
+
+The stack does not yet create RDS, ElastiCache, ALB, CloudFront, Route 53, ECS services, or Lambda OTP triggers. Those should be added after the backend API/auth flow is scaffolded and verified locally.

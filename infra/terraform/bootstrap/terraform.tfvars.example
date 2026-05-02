@@ -1,0 +1,8 @@
+project_name = "halal-interactions"
+environment  = "dev"
+aws_region   = "ap-south-1"
+aws_profile  = "halalInt-dev"
+
+tags = {
+  Owner = "team"
+}
