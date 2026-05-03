@@ -359,6 +359,25 @@ const calculateAge = (dob) => {
   return age >= 0 ? String(age) : "";
 };
 
+const MINIMUM_AGE_BY_POV = {
+  sister: 18,
+  brother: 21,
+};
+
+const getMinimumAgeForPov = (pov) => MINIMUM_AGE_BY_POV[pov] || MINIMUM_AGE_BY_POV.sister;
+
+const getLatestDobForMinimumAge = (minimumAge) => {
+  const today = new Date();
+  return new Date(today.getFullYear() - minimumAge, today.getMonth(), today.getDate());
+};
+
+const isSameCalendarMonth = (left, right) => left.getFullYear() === right.getFullYear() && left.getMonth() === right.getMonth();
+
+const isDobAtLeastMinimumAge = (dob, minimumAge) => {
+  const age = calculateAge(dob);
+  return age !== "" && Number(age) >= minimumAge;
+};
+
 const normalizeInteger = (value) => value.replace(/\D/g, "");
 
 const normalizeDecimal = (value) => {
@@ -698,7 +717,7 @@ function useStore() {
 }
 
 function applyPov(state) {
-  const gender = state.pov === "sister" ? state.biodata.gender || "Sister (female)" : "Brother (male)";
+  const gender = state.pov === "sister" ? "Sister (female)" : "Brother (male)";
 
   if (state.biodata.gender === gender) {
     return state;
@@ -720,6 +739,15 @@ const NAV = [
   { id: "messages", label: "Conversations", icon: "message", badge: 3, locked: true },
   { id: "wali", label: "Wali", icon: "users", locked: true },
 ];
+
+function isNavItemActive(state, item) {
+  return (
+    state.step === item.id ||
+    (item.id === "profile-hub" && ["biodata", "islamic", "lifestyle", "goals", "dealbreakers", "photos", "health", "profile-preview"].includes(state.step)) ||
+    (item.id === "personality-intro" && ["personality-q", "personality-result"].includes(state.step)) ||
+    (item.id === "discovery" && ["profile-read", "compatibility"].includes(state.step))
+  );
+}
 
 function Sidebar({ state, set, completion }) {
   return (
@@ -764,11 +792,7 @@ function Sidebar({ state, set, completion }) {
 
       <nav style={{ display: "flex", flexDirection: "column", gap: 2 }}>
         {NAV.map((item) => {
-          const active =
-            state.step === item.id ||
-            (item.id === "profile-hub" && ["biodata", "islamic", "goals", "dealbreakers", "photos"].includes(state.step)) ||
-            (item.id === "personality-intro" && ["personality-q", "personality-result"].includes(state.step)) ||
-            (item.id === "discovery" && ["profile-read", "compatibility"].includes(state.step));
+          const active = isNavItemActive(state, item);
 
           return (
             <button
@@ -826,9 +850,35 @@ function Sidebar({ state, set, completion }) {
   );
 }
 
+function MobileNav({ state, set }) {
+  return (
+    <nav className="mobile-tabbar" aria-label="Primary">
+      {NAV.map((item) => {
+        const active = isNavItemActive(state, item);
+
+        return (
+          <button
+            key={item.id}
+            type="button"
+            className={`mobile-tabbar-item${active ? " active" : ""}`}
+            onClick={() => !item.locked && set({ step: item.id })}
+            disabled={item.locked}
+            aria-current={active ? "page" : undefined}
+          >
+            {React.createElement(I[item.icon], { size: 18, stroke: 1.7 })}
+            <span>{item.label}</span>
+            {item.badge && !item.locked ? <strong>{item.badge}</strong> : null}
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
 function AuthShell({ children, eyebrow, title, sub, step, total }) {
   return (
     <div
+      className="auth-shell"
       style={{
         minHeight: "100vh",
         display: "grid",
@@ -837,6 +887,7 @@ function AuthShell({ children, eyebrow, title, sub, step, total }) {
       }}
     >
       <aside
+        className="auth-aside"
         style={{
           background: "var(--teal)",
           color: "var(--cream)",
@@ -882,7 +933,7 @@ function AuthShell({ children, eyebrow, title, sub, step, total }) {
         </div>
       </aside>
 
-      <main style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "44px 32px" }}>
+      <main className="auth-main" style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "44px 32px" }}>
         <div style={{ width: "100%", maxWidth: 440 }} className="fade-up">
           {step ? (
             <div className="eyebrow" style={{ marginBottom: 8 }}>
@@ -910,6 +961,7 @@ function AuthShell({ children, eyebrow, title, sub, step, total }) {
 function AppHeader({ title, eyebrow, back, right }) {
   return (
     <header
+      className="app-header"
       style={{
         display: "flex",
         alignItems: "center",
@@ -923,7 +975,7 @@ function AppHeader({ title, eyebrow, back, right }) {
         zIndex: 5,
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+      <div className="app-header-title" style={{ display: "flex", alignItems: "center", gap: 14 }}>
         {back ? (
           <button className="btn btn-quiet btn-sm" onClick={back} style={{ padding: 8 }}>
             <I.arrowL size={16} /> Back
@@ -940,7 +992,7 @@ function AppHeader({ title, eyebrow, back, right }) {
           </h3>
         </div>
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>{right}</div>
+      <div className="app-header-actions" style={{ display: "flex", alignItems: "center", gap: 10 }}>{right}</div>
     </header>
   );
 }
@@ -1009,7 +1061,7 @@ function Landing({ set }) {
         </div>
       </header>
 
-      <section style={{ position: "relative", overflow: "hidden", padding: "100px 0 60px" }}>
+      <section className="landing-hero" style={{ position: "relative", overflow: "hidden", padding: "100px 0 60px" }}>
         <div style={{ position: "absolute", top: -180, right: -120, opacity: 0.06, pointerEvents: "none" }}>
           <Star8 size={620} color="var(--teal)" stroke={0.4} />
         </div>
@@ -1055,7 +1107,7 @@ function Landing({ set }) {
             </div>
           </div>
 
-          <div style={{ position: "relative", height: 460 }}>
+          <div className="hero-card-stack" style={{ position: "relative", height: 460 }}>
             <PreviewCard
               style={{ position: "absolute", top: 0, right: 0, width: "78%", transform: "rotate(2deg)", zIndex: 2 }}
               name="Aisha"
@@ -1104,7 +1156,7 @@ function Landing({ set }) {
           <h2 className="serif" style={{ marginTop: 8, marginBottom: 12, maxWidth: 720 }}>
             Built around what halal matrimony <em style={{ color: "var(--teal)" }}>actually requires.</em>
           </h2>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 20, marginTop: 40 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 20, marginTop: 40 }}>
             {[
               { icon: "shield", title: "Identity verified", body: "Government ID + liveness. Verified profiles get more responses." },
               { icon: "users", title: "Wali, included", body: "Your guardian gets visibility - never surveillance. Weekly summaries, not transcripts." },
@@ -1151,7 +1203,7 @@ function Landing({ set }) {
               padding: 0,
               margin: 0,
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
               gap: 1,
               background: "var(--line)",
               border: "1px solid var(--line)",
@@ -1314,7 +1366,7 @@ function Signup({ state, set }) {
         ))}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "132px 1fr", gap: 8 }}>
+      <div className="phone-entry-grid" style={{ display: "grid", gridTemplateColumns: "132px 1fr", gap: 8 }}>
         <CountryCodePicker value={country} onChange={setCountry} />
         <input
           className="input"
@@ -1584,26 +1636,35 @@ function ThemedSelect({
   );
 }
 
-function ThemedDatePicker({ value, onChange }) {
+function ThemedDatePicker({ value, onChange, maxDate }) {
   const [open, setOpen] = oS(false);
   const selectedDate = parseIsoDate(value);
   const today = new Date();
   const todayOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const initialDate = selectedDate || new Date(today.getFullYear() - 25, 0, 1);
-  const [displayDate, setDisplayDate] = oS(new Date(initialDate.getFullYear(), initialDate.getMonth(), 1));
+  const maxDateOnly = maxDate ? new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate()) : todayOnly;
+  const maxSelectableDate = maxDateOnly < todayOnly ? maxDateOnly : todayOnly;
+  const maxSelectableIso = formatIsoDate(maxSelectableDate);
+  const minDisplayMonth = new Date(1900, 0, 1);
+  const maxDisplayMonth = new Date(maxSelectableDate.getFullYear(), maxSelectableDate.getMonth(), 1);
+  const selectedDateAllowed = selectedDate && selectedDate <= maxSelectableDate;
+  const initialDate = selectedDateAllowed ? selectedDate : maxSelectableDate;
+  const [displayDate, setDisplayDate] = oS(() => new Date(initialDate.getFullYear(), initialDate.getMonth(), 1));
   const pickerRef = oR(null);
-  const yearOptions = Array.from({ length: today.getFullYear() - 1900 + 1 }, (_, index) => String(today.getFullYear() - index));
+  const yearOptions = Array.from({ length: maxSelectableDate.getFullYear() - 1900 + 1 }, (_, index) => String(maxSelectableDate.getFullYear() - index));
   const monthOptions = MONTH_NAMES.map((month, index) => ({ value: String(index), label: month }));
   const firstOfMonth = new Date(displayDate.getFullYear(), displayDate.getMonth(), 1);
   const daysInMonth = new Date(displayDate.getFullYear(), displayDate.getMonth() + 1, 0).getDate();
   const blanks = Array.from({ length: firstOfMonth.getDay() }, (_, index) => `blank-${index}`);
   const days = Array.from({ length: daysInMonth }, (_, index) => index + 1);
+  const canMovePrevious = displayDate > minDisplayMonth;
+  const canMoveNext = displayDate < maxDisplayMonth;
 
   oE(() => {
-    if (selectedDate) {
-      setDisplayDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1));
-    }
-  }, [value]);
+    const nextDate = selectedDateAllowed ? selectedDate : maxSelectableDate;
+    const nextDisplayDate = new Date(nextDate.getFullYear(), nextDate.getMonth(), 1);
+
+    setDisplayDate((current) => (isSameCalendarMonth(current, nextDisplayDate) ? current : nextDisplayDate));
+  }, [value, maxSelectableIso]);
 
   oE(() => {
     if (!open) {
@@ -1629,39 +1690,55 @@ function ThemedDatePicker({ value, onChange }) {
     };
   }, [open]);
 
+  const clampDisplayMonth = (date) => {
+    if (date < minDisplayMonth) {
+      return minDisplayMonth;
+    }
+
+    if (date > maxDisplayMonth) {
+      return maxDisplayMonth;
+    }
+
+    return date;
+  };
+
+  const setCalendarMonth = (year, month) => {
+    setDisplayDate(clampDisplayMonth(new Date(year, month, 1)));
+  };
+
   const moveMonth = (delta) => {
-    setDisplayDate((current) => new Date(current.getFullYear(), current.getMonth() + delta, 1));
+    setDisplayDate((current) => clampDisplayMonth(new Date(current.getFullYear(), current.getMonth() + delta, 1)));
   };
 
   return (
     <div ref={pickerRef} className={`date-picker${open ? " is-open" : ""}`}>
       <button type="button" className="date-trigger" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
-        <span className={value ? "themed-select-value" : "themed-select-placeholder"}>{formatDisplayDate(value) || "Select date"}</span>
+        <span className={selectedDateAllowed ? "themed-select-value" : "themed-select-placeholder"}>{selectedDateAllowed ? formatDisplayDate(value) : "Select date"}</span>
         <I.calendar size={15} />
       </button>
 
       {open ? (
         <div className="date-popover" role="dialog" aria-label="Choose date of birth">
           <div className="date-toolbar">
-            <button type="button" className="date-nav" onClick={() => moveMonth(-1)} aria-label="Previous month">
+            <button type="button" className="date-nav" onClick={() => moveMonth(-1)} aria-label="Previous month" disabled={!canMovePrevious}>
               <I.arrowL size={14} />
             </button>
             <div className="date-toolbar-selects">
               <ThemedSelect
                 value={String(displayDate.getMonth())}
-                onChange={(month) => setDisplayDate((current) => new Date(current.getFullYear(), Number(month), 1))}
+                onChange={(month) => setCalendarMonth(displayDate.getFullYear(), Number(month))}
                 options={monthOptions}
                 className="compact"
               />
               <ThemedSelect
                 value={String(displayDate.getFullYear())}
-                onChange={(year) => setDisplayDate((current) => new Date(Number(year), current.getMonth(), 1))}
+                onChange={(year) => setCalendarMonth(Number(year), displayDate.getMonth())}
                 options={yearOptions}
                 searchable
                 className="compact"
               />
             </div>
-            <button type="button" className="date-nav" onClick={() => moveMonth(1)} aria-label="Next month">
+            <button type="button" className="date-nav" onClick={() => moveMonth(1)} aria-label="Next month" disabled={!canMoveNext}>
               <I.arrow size={14} />
             </button>
           </div>
@@ -1679,8 +1756,8 @@ function ThemedDatePicker({ value, onChange }) {
             {days.map((day) => {
               const dayDate = new Date(displayDate.getFullYear(), displayDate.getMonth(), day);
               const iso = formatIsoDate(dayDate);
-              const selected = iso === value;
-              const disabled = dayDate > todayOnly;
+              const selected = selectedDateAllowed && iso === value;
+              const disabled = dayDate > maxSelectableDate;
 
               return (
                 <button
@@ -2222,7 +2299,7 @@ function ProfileHub({ state, set }) {
     <>
       <AppHeader eyebrow="Your profile" title="Where you are" right={<span className="chip chip-line"><I.lock size={12} /> Auto-saving</span>} />
 
-      <div style={{ padding: "32px", maxWidth: 980 }}>
+      <div className="page-content" style={{ padding: "32px", maxWidth: 980 }}>
         <div className="card resp-3" style={{ padding: 28, display: "grid", gridTemplateColumns: "auto 1fr auto", gap: 28, alignItems: "center" }}>
           <Ring value={completion} size={88} stroke={8} />
           <div>
@@ -2249,7 +2326,7 @@ function ProfileHub({ state, set }) {
           </button>
         </div>
 
-        <div style={{ marginTop: 28, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
+        <div style={{ marginTop: 28, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 14 }}>
           {SECTIONS.map((section) => {
             const done = sectionDone(state, section.key);
 
@@ -2365,6 +2442,8 @@ function Biodata({ state, set }) {
   const phoneCountry = detectCountryFromAuth(state.auth);
   const profileCountry = phoneCountry || value.country;
   const cityOptions = getCitiesForCountry(profileCountry);
+  const minimumAge = getMinimumAgeForPov(state.pov);
+  const latestSelectableDob = getLatestDobForMinimumAge(minimumAge);
   const maritalOptions =
     state.pov === "brother"
       ? ["Never married", "Married", "Divorced", "Annulled", "Widowed"]
@@ -2396,9 +2475,13 @@ function Biodata({ state, set }) {
         next = { ...next, marital: "" };
       }
 
+      if (next.dob && !isDobAtLeastMinimumAge(next.dob, minimumAge)) {
+        next = { ...next, dob: "" };
+      }
+
       return next;
     });
-  }, [phoneCountry, state.pov]);
+  }, [phoneCountry, state.pov, minimumAge]);
 
   oE(() => {
     setValue((current) => (current.weight && /[a-z]/i.test(current.weight) ? { ...current, weight: "" } : current));
@@ -2407,6 +2490,7 @@ function Biodata({ state, set }) {
   const save = () => {
     const normalized = {
       ...value,
+      dob: value.dob && isDobAtLeastMinimumAge(value.dob, minimumAge) ? value.dob : "",
       country: profileCountry,
       height: formatHeightValue(value),
       weight: normalizeDecimal(value.weight),
@@ -2425,10 +2509,10 @@ function Biodata({ state, set }) {
         title="Basic biodata"
         right={<button className="btn btn-primary btn-sm" onClick={save}>Save and continue</button>}
       />
-      <div style={{ padding: "32px", maxWidth: 760 }}>
+      <div className="page-content" style={{ padding: "32px", maxWidth: 760 }}>
         <FormGrid>
           <Field label="Date of birth">
-            <ThemedDatePicker value={value.dob} onChange={(dob) => setPatch({ dob })} />
+            <ThemedDatePicker value={value.dob} onChange={(dob) => setPatch({ dob })} maxDate={latestSelectableDob} />
           </Field>
           <Field label="Age">
             <input className="input input-readonly" value={age ? `${age} years` : ""} placeholder="Auto calculated" readOnly />
@@ -2541,13 +2625,13 @@ function Biodata({ state, set }) {
 }
 
 const FormGrid = ({ children }) => (
-  <div className="resp-2" style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 18 }}>
+  <div className="form-grid resp-2" style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 18 }}>
     {children}
   </div>
 );
 
 const Field = ({ label, children, wide }) => (
-  <div style={{ gridColumn: wide ? "span 2" : "auto" }}>
+  <div className={`form-field${wide ? " field-wide" : ""}`}>
     <div className="label">{label}</div>
     {children}
   </div>
@@ -2583,7 +2667,7 @@ function IslamicProfile({ state, set }) {
         title="Your practice"
         right={<button className="btn btn-primary btn-sm" onClick={save}>Save and continue</button>}
       />
-      <div style={{ padding: "32px", maxWidth: 760 }}>
+      <div className="page-content" style={{ padding: "32px", maxWidth: 760 }}>
         <p style={{ marginBottom: 28, color: "var(--muted)" }}>
           No judgement - used for compatibility only. Be honest; it helps match you with someone on a similar path.
         </p>
@@ -2673,7 +2757,7 @@ function LifestyleHabits({ state, set }) {
         title="Lifestyle"
         right={<button className="btn btn-primary btn-sm" onClick={save}>Save and continue</button>}
       />
-      <div style={{ padding: "32px", maxWidth: 820 }}>
+      <div className="page-content" style={{ padding: "32px", maxWidth: 820 }}>
         <p style={{ marginBottom: 28, color: "var(--muted)" }}>
           These habits help avoid mismatches early. Answer plainly; sensitive fields are treated as compatibility signals, not public labels.
         </p>
@@ -2757,7 +2841,7 @@ function HealthAccessibility({ state, set }) {
           </div>
         }
       />
-      <div style={{ padding: "32px", maxWidth: 820 }}>
+      <div className="page-content" style={{ padding: "32px", maxWidth: 820 }}>
         <p style={{ marginBottom: 28, color: "var(--muted)" }}>
           This section is optional and privacy-controlled. Share only what you want a potential partner to understand.
         </p>
@@ -2890,7 +2974,7 @@ function Goals({ state, set }) {
         title="Goals & marriage preferences"
         right={<button className="btn btn-primary btn-sm" onClick={save}>Save and continue</button>}
       />
-      <div style={{ padding: "32px", maxWidth: 760 }}>
+      <div className="page-content" style={{ padding: "32px", maxWidth: 760 }}>
         <Group label="Open to marrying" keyName="marryOpen" multi options={["Never married", "Divorced", "Annulled", "Widowed"]} />
         <Group label="Children" keyName="children" options={["Want, inshaAllah", "Open either way", "Do not want", "Already a parent"]} />
         <Group label="Timeline" keyName="timeline" options={["Ready now", "6-12 months", "1-2 years", "2+ years"]} />
@@ -3026,7 +3110,7 @@ function DealBreakers({ state, set }) {
         title="Deal breakers"
         right={<button className="btn btn-primary btn-sm" onClick={() => set({ dealbreakers: list, profileStatus: { ...state.profileStatus, dealbreakers: true }, step: "photos" })}>Save and continue</button>}
       />
-      <div style={{ padding: "32px", maxWidth: 760 }}>
+      <div className="page-content" style={{ padding: "32px", maxWidth: 760 }}>
         <div className="card" style={{ padding: 18, background: "var(--cream-2)", marginBottom: 22, display: "flex", gap: 12, alignItems: "flex-start" }}>
           <I.shield size={18} style={{ color: "var(--rose)", marginTop: 2 }} />
           <div style={{ fontSize: 14, color: "var(--ink-2)" }}>
@@ -3092,14 +3176,14 @@ function Photos({ state, set }) {
           </div>
         }
       />
-      <div style={{ padding: "32px", maxWidth: 880 }}>
+      <div className="page-content" style={{ padding: "32px", maxWidth: 880 }}>
         <p style={{ marginBottom: 22, color: "var(--muted)", maxWidth: 600 }}>
           {state.pov === "sister"
             ? "You see your photos clearly. They appear blurred to male users unless mutual reveal."
             : "Your photos are visible to potential matches. Sisters' photos appear blurred to you by default."}
         </p>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", gap: 16 }}>
           {photos.map((photo, index) => (
             <button
               key={index}
@@ -3171,7 +3255,7 @@ function OwnProfilePreview({ state, set }) {
         title="How your profile appears"
         right={<button className="btn btn-primary btn-sm" onClick={() => set({ step: "photos" })}>Back to photos</button>}
       />
-      <div style={{ padding: "32px", maxWidth: 980, margin: "0 auto" }}>
+      <div className="page-content" style={{ padding: "32px", maxWidth: 980, margin: "0 auto" }}>
         <div className="resp-2" style={{ display: "grid", gridTemplateColumns: "1fr 1.25fr", gap: 28, alignItems: "start" }}>
           <div>
             <PhotoSlot
@@ -3255,7 +3339,7 @@ function PersonalityIntro({ state, set }) {
         title="Personality assessment"
         right={<button className="btn btn-quiet btn-sm" onClick={() => set({ step: "profile-hub" })}>I&apos;ll do this later</button>}
       />
-      <div style={{ padding: "48px 32px", maxWidth: 920, margin: "0 auto" }}>
+      <div className="page-content" style={{ padding: "48px 32px", maxWidth: 920, margin: "0 auto" }}>
         <div className="resp-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 48, alignItems: "center" }}>
           <div>
             <Ornament width={120} />
@@ -3359,7 +3443,7 @@ function PersonalityQ({ state, set }) {
           </div>
         }
       />
-      <div style={{ padding: "48px 32px", maxWidth: 980, margin: "0 auto" }}>
+      <div className="page-content" style={{ padding: "48px 32px", maxWidth: 980, margin: "0 auto" }}>
         <div className="resp-3" style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: 24, alignItems: "stretch" }}>
           <ChoiceCard letter="A" text={question[0]} selected={picked === "A"} onClick={() => choose("A")} />
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", color: "var(--muted)" }}>
@@ -3380,6 +3464,7 @@ function PersonalityQ({ state, set }) {
 function ChoiceCard({ letter, text, selected, onClick }) {
   return (
     <button
+      className="choice-card"
       onClick={onClick}
       style={{
         background: selected ? "var(--teal-soft)" : "var(--paper)",
@@ -3596,7 +3681,7 @@ function PersonalityResult({ state, set }) {
         title="The lens, not the verdict"
         right={<button className="btn btn-ghost btn-sm" onClick={() => set({ step: "profile-hub" })}>Show on profile <I.check size={14} /></button>}
       />
-      <div style={{ padding: "48px 32px", maxWidth: 1080, margin: "0 auto" }}>
+      <div className="page-content" style={{ padding: "48px 32px", maxWidth: 1080, margin: "0 auto" }}>
         <div className="resp-2" style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr", gap: 36, alignItems: "start" }}>
           <div
             className="card"
@@ -3824,7 +3909,7 @@ function Discovery({ state, set }) {
         }
       />
 
-      <div style={{ padding: "32px", maxWidth: 1180 }}>
+      <div className="page-content" style={{ padding: "32px", maxWidth: 1180 }}>
         <div className="card stack-sm" style={{ padding: 22, display: "flex", gap: 18, alignItems: "center", background: "var(--cream)", marginBottom: 28 }}>
           <div
             style={{
@@ -3862,7 +3947,7 @@ function Discovery({ state, set }) {
           </div>
         ) : null}
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 18 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 18 }}>
           {profiles.map((profile) => (
             <button
               key={profile.id}
@@ -3985,7 +4070,7 @@ function ProfileRead({ state, set }) {
         }
       />
 
-      <div style={{ padding: "32px", maxWidth: 920, margin: "0 auto" }}>
+      <div className="page-content" style={{ padding: "32px", maxWidth: 920, margin: "0 auto" }}>
         <div className="resp-2" style={{ display: "grid", gridTemplateColumns: "1fr 1.3fr", gap: 28, alignItems: "start" }}>
           <div>
             <PhotoSlot
@@ -4147,7 +4232,7 @@ function Compatibility({ state, set }) {
         right={<button className="btn btn-ghost btn-sm">How matching works <I.arrow size={14} /></button>}
       />
 
-      <div style={{ padding: "32px", maxWidth: 1080, margin: "0 auto" }}>
+      <div className="page-content" style={{ padding: "32px", maxWidth: 1080, margin: "0 auto" }}>
         <div className="resp-2" style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 28, alignItems: "start" }}>
           <div className="card" style={{ padding: 32, background: "linear-gradient(140deg, var(--cream) 0%, var(--cream-2) 100%)", position: "relative", overflow: "hidden" }}>
             <div style={{ position: "absolute", top: -60, right: -60, opacity: 0.08 }}>
@@ -4238,7 +4323,7 @@ function Compatibility({ state, set }) {
             <strong>A starting point - not a verdict.</strong> You bring depth and structure. {profile.name} brings warmth and energy.
             Different in three of four dimensions - the kind of pairing that grows when both actively value the other&apos;s approach.
           </p>
-          <div style={{ marginTop: 18, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+          <div style={{ marginTop: 18, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 10 }}>
             <Talkable label="Where you'll naturally agree" value="Big-picture thinking - both N" tone="sage" />
             <Talkable label="How you each recharge" value="I vs E" tone="sand" />
             <Talkable label="Logic vs feelings in decisions" value="T vs F" tone="sand" />
@@ -4333,7 +4418,8 @@ export default function HalalInteractionsApp() {
   return isAuth ? (
     <div style={{ display: "flex", minHeight: "100vh", background: "var(--paper)" }} className="app-shell">
       <Sidebar state={state} set={set} completion={completion} />
-      <main style={{ flex: 1, minWidth: 0 }}>{renderStep()}</main>
+      <main className="app-main" style={{ flex: 1, minWidth: 0 }}>{renderStep()}</main>
+      <MobileNav state={state} set={set} />
     </div>
   ) : (
     renderStep()

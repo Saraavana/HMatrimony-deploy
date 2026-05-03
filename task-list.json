@@ -42,6 +42,31 @@
       "status": "verified",
       "last_verified_at": "2026-05-03",
       "notes": "DOB now uses a themed picker with read-only calculated age. Basic biodata uses themed dropdown/search controls, phone-derived read-only country, searchable city-by-country options, gender-specific marital status options, intuitive height entry, numeric weight and income amount fields, currency dropdown, education specialization reveal, mother tongue single-select, languages spoken multi-select, and no Community / madhab field. Remaining native dropdowns in Wali relationship and preferred location were also replaced. Personality is no longer shown as a My Profile card. Demo signup bypass hides the landing Sign in button, skips OTP/Cognito, and defaults new demo users to India."
+    },
+    {
+      "id": "PROFILE-AGE-1",
+      "priority": 4,
+      "description": "Enforce gender-specific minimum age through the Basic biodata DOB picker.",
+      "verification_steps": [
+        "Run npm run lint.",
+        "Run npm run build."
+      ],
+      "status": "verified",
+      "last_verified_at": "2026-05-03",
+      "notes": "DOB selection now uses the selected Bride/Groom profile type to automatically open on the latest eligible birth month and block underage dates: 18+ for Bride profiles and 21+ for Groom profiles. Existing underage DOB values are cleared before saving, and derived gender now follows the selected profile type consistently."
+    },
+    {
+      "id": "UI-RESPONSIVE-1",
+      "priority": 5,
+      "description": "Make the Next.js web app mobile responsive across landing, onboarding, profile, discovery, and compatibility flows.",
+      "verification_steps": [
+        "Run npm run lint.",
+        "Run npm run build.",
+        "Run the frontend locally on port 6001 and inspect key mobile viewports."
+      ],
+      "status": "blocked",
+      "last_verified_at": null,
+      "notes": "Responsive implementation is in place: auth screens collapse to mobile, authenticated views get a bottom tab bar, page/header spacing adapts, wide form fields collapse, card grids use safe minmax values, and controls wrap on small screens. Lint and production build pass. Browser/mobile visual QA is blocked because sandboxed dev server startup fails with listen EPERM on 127.0.0.1:6001, and elevated dev-server approval was rejected."
     }
   ]
 }

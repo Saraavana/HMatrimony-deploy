@@ -1,6 +1,18 @@
 # Progress Log
 
 ## 2026-05-03
+- Worked on: Gender-specific minimum age enforcement for Basic biodata DOB.
+- Changed: The DOB picker now opens on the latest eligible birth month automatically and limits selectable dates to age 18+ for Bride profiles and age 21+ for Groom profiles.
+- Changed: Existing underage DOB values are cleared for the active profile type before saving, and the derived gender now follows the selected Bride/Groom profile type consistently.
+- Verified: `npm run lint` completed with no ESLint warnings or errors.
+- Verified: `npm run build` completed successfully.
+- Note: Local dev server startup was not needed because port `6001` is already occupied by the user's running server.
+- Worked on: Mobile responsiveness for the Next.js web app.
+- Changed: Made the auth/onboarding shell collapse to a single-column mobile layout, hid the desktop auth illustration on small screens, and stacked phone country/number fields on narrow viewports.
+- Changed: Added an authenticated mobile bottom tab bar, responsive authenticated headers, shared mobile page padding, safer grid minimums, collapsed wide form fields, and mobile wrapping safeguards for buttons, chips, cards, profile pages, discovery cards, and personality flows.
+- Verified: `npm run lint` completed with no ESLint warnings or errors.
+- Verified: `npm run build` completed successfully.
+- Blocked: Local browser/mobile visual QA could not be run because sandboxed dev server startup fails with `listen EPERM` on `127.0.0.1:6001`, and elevated dev-server approval was rejected.
 - Worked on: Basic biodata form refinements and themed picker controls.
 - Changed: Replaced native biodata dropdowns and the DOB browser date picker with themed in-app controls, including searchable single-select and multi-select dropdown behavior.
 - Changed: Added auto-calculated read-only age next to DOB, phone-country-derived read-only country, searchable country-specific city selection, gender-specific marital status options, intuitive height entry, numeric-only weight and income amount handling, education specialization reveal, currency dropdown, mother tongue single-select, and languages spoken multi-select.
