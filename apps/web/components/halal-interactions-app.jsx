@@ -13,6 +13,8 @@ const dE = useEffect;
 const uS = useState;
 const uE = useEffect;
 const uCB = useCallback;
+const SHOW_SOCIAL_SIGNUP = false;
+const DEMO_SIGNUP_BYPASS = true;
 
 const Icon = ({ d, size = 18, stroke = 1.5, fill = "none", style, ...rest }) => (
   <svg
@@ -64,6 +66,357 @@ const I = {
   briefcase: (props) => <Icon {...props} d="M3 8h18v12H3zM9 8V5h6v3" />,
   pin: (props) => <Icon {...props} d="M12 21s7-7 7-12a7 7 0 10-14 0c0 5 7 12 7 12zM12 11a2 2 0 100-4 2 2 0 000 4z" />,
   edit: (props) => <Icon {...props} d="M4 20h4l11-11-4-4L4 16v4zM14 5l4 4" />,
+  calendar: (props) => <Icon {...props} d="M7 3v4M17 3v4M4 9h16M5 5h14a1 1 0 011 1v14H4V6a1 1 0 011-1z" />,
+};
+
+const PHONE_COUNTRIES = [
+  { code: "+973", label: "Bahrain", country: "Bahrain" },
+  { code: "+673", label: "Brunei", country: "Brunei" },
+  { code: "+91", label: "India", country: "India" },
+  { code: "+62", label: "Indonesia", country: "Indonesia" },
+  { code: "+964", label: "Iraq", country: "Iraq" },
+  { code: "+965", label: "Kuwait", country: "Kuwait" },
+  { code: "+60", label: "Malaysia", country: "Malaysia" },
+  { code: "+968", label: "Oman", country: "Oman" },
+  { code: "+974", label: "Qatar", country: "Qatar" },
+  { code: "+966", label: "Saudi", country: "Saudi Arabia" },
+  { code: "+65", label: "Singapore", country: "Singapore" },
+  { code: "+971", label: "UAE", country: "United Arab Emirates" },
+  { code: "+44", label: "UK", country: "United Kingdom" },
+  { code: "+1", label: "US", country: "United States" },
+];
+
+const COUNTRY_CITIES = {
+  Bahrain: ["Al Hidd", "Isa Town", "Manama", "Muharraq", "Riffa", "Sitra"],
+  Brunei: ["Bandar Seri Begawan", "Kuala Belait", "Seria", "Tutong"],
+  India: [
+    "Agra",
+    "Ahmedabad",
+    "Ajmer",
+    "Aligarh",
+    "Amritsar",
+    "Aurangabad",
+    "Bengaluru",
+    "Bhopal",
+    "Bhubaneswar",
+    "Chandigarh",
+    "Chennai",
+    "Coimbatore",
+    "Dehradun",
+    "Delhi",
+    "Faridabad",
+    "Ghaziabad",
+    "Gorakhpur",
+    "Guwahati",
+    "Gwalior",
+    "Hyderabad",
+    "Indore",
+    "Jaipur",
+    "Jamshedpur",
+    "Jodhpur",
+    "Kanpur",
+    "Kochi",
+    "Kolkata",
+    "Kozhikode",
+    "Lucknow",
+    "Ludhiana",
+    "Madurai",
+    "Mangalore",
+    "Meerut",
+    "Mumbai",
+    "Mysuru",
+    "Nagpur",
+    "Nashik",
+    "Noida",
+    "Patna",
+    "Pune",
+    "Raipur",
+    "Rajkot",
+    "Ranchi",
+    "Srinagar",
+    "Surat",
+    "Thiruvananthapuram",
+    "Vadodara",
+    "Varanasi",
+    "Vijayawada",
+    "Visakhapatnam",
+  ],
+  Indonesia: [
+    "Bandung",
+    "Batam",
+    "Bekasi",
+    "Bogor",
+    "Denpasar",
+    "Depok",
+    "Jakarta",
+    "Makassar",
+    "Malang",
+    "Medan",
+    "Palembang",
+    "Pekanbaru",
+    "Semarang",
+    "Surabaya",
+    "Tangerang",
+    "Yogyakarta",
+  ],
+  Iraq: ["Baghdad", "Basra", "Erbil", "Fallujah", "Karbala", "Kirkuk", "Mosul", "Najaf", "Sulaymaniyah"],
+  Kuwait: ["Al Ahmadi", "Al Farwaniyah", "Hawalli", "Jahra", "Kuwait City", "Salmiya"],
+  Malaysia: [
+    "George Town",
+    "Ipoh",
+    "Johor Bahru",
+    "Kota Kinabalu",
+    "Kuala Lumpur",
+    "Kuching",
+    "Malacca City",
+    "Petaling Jaya",
+    "Shah Alam",
+    "Subang Jaya",
+  ],
+  Oman: ["Muscat", "Nizwa", "Salalah", "Seeb", "Sohar", "Sur"],
+  Qatar: ["Al Khor", "Al Rayyan", "Al Wakrah", "Doha", "Dukhan", "Lusail"],
+  "Saudi Arabia": [
+    "Abha",
+    "Al Khobar",
+    "Dammam",
+    "Jeddah",
+    "Jubail",
+    "Mecca",
+    "Medina",
+    "Riyadh",
+    "Tabuk",
+    "Taif",
+  ],
+  Singapore: ["Singapore"],
+  "United Arab Emirates": ["Abu Dhabi", "Ajman", "Al Ain", "Dubai", "Fujairah", "Ras Al Khaimah", "Sharjah", "Umm Al Quwain"],
+  "United Kingdom": [
+    "Birmingham",
+    "Bradford",
+    "Bristol",
+    "Cardiff",
+    "Edinburgh",
+    "Glasgow",
+    "Leeds",
+    "Leicester",
+    "Liverpool",
+    "London",
+    "Manchester",
+    "Nottingham",
+    "Sheffield",
+  ],
+  "United States": [
+    "Atlanta",
+    "Boston",
+    "Chicago",
+    "Dallas",
+    "Detroit",
+    "Houston",
+    "Los Angeles",
+    "Miami",
+    "New York",
+    "Philadelphia",
+    "San Francisco",
+    "Seattle",
+    "Washington",
+  ],
+};
+
+const EDUCATION_OPTIONS = ["Higher secondary", "Diploma", "Graduate", "Post Graduate"];
+const LANGUAGE_OPTIONS = [
+  "Arabic",
+  "Bengali",
+  "English",
+  "Gujarati",
+  "Hindi",
+  "Kannada",
+  "Malay",
+  "Malayalam",
+  "Punjabi",
+  "Tamil",
+  "Telugu",
+  "Urdu",
+];
+const CURRENCY_OPTIONS = [
+  { value: "INR", label: "INR - Indian Rupee" },
+  { value: "AED", label: "AED - UAE Dirham" },
+  { value: "BHD", label: "BHD - Bahraini Dinar" },
+  { value: "BND", label: "BND - Brunei Dollar" },
+  { value: "GBP", label: "GBP - Pound Sterling" },
+  { value: "IDR", label: "IDR - Indonesian Rupiah" },
+  { value: "IQD", label: "IQD - Iraqi Dinar" },
+  { value: "KWD", label: "KWD - Kuwaiti Dinar" },
+  { value: "MYR", label: "MYR - Malaysian Ringgit" },
+  { value: "OMR", label: "OMR - Omani Rial" },
+  { value: "QAR", label: "QAR - Qatari Riyal" },
+  { value: "SAR", label: "SAR - Saudi Riyal" },
+  { value: "SGD", label: "SGD - Singapore Dollar" },
+  { value: "USD", label: "USD - US Dollar" },
+];
+const WALI_RELATION_OPTIONS = ["Father", "Brother", "Uncle", "Grandfather", "Digital wali (scholar)"];
+const PREFERRED_LOCATION_OPTIONS = [
+  { group: "India", value: "India - anywhere", label: "India - anywhere" },
+  { group: "India", value: "India - North", label: "India - North" },
+  { group: "India", value: "India - South", label: "India - South" },
+  { group: "India", value: "India - West", label: "India - West" },
+  { group: "India", value: "India - East", label: "India - East" },
+  { group: "Middle East / GCC", value: "GCC - anywhere", label: "GCC - anywhere" },
+  { group: "Middle East / GCC", value: "UAE", label: "UAE" },
+  { group: "Middle East / GCC", value: "Saudi Arabia", label: "Saudi Arabia" },
+  { group: "Middle East / GCC", value: "Qatar", label: "Qatar" },
+  { group: "Middle East / GCC", value: "Kuwait", label: "Kuwait" },
+  { group: "Middle East / GCC", value: "Oman", label: "Oman" },
+  { group: "Middle East / GCC", value: "Bahrain", label: "Bahrain" },
+  { group: "Southeast Asia", value: "Southeast Asia - anywhere", label: "Southeast Asia - anywhere" },
+  { group: "Southeast Asia", value: "Malaysia", label: "Malaysia" },
+  { group: "Southeast Asia", value: "Singapore", label: "Singapore" },
+  { group: "Southeast Asia", value: "Indonesia", label: "Indonesia" },
+  { group: "Southeast Asia", value: "Brunei", label: "Brunei" },
+  { group: "Europe", value: "Europe - anywhere", label: "Europe - anywhere" },
+  { group: "Europe", value: "UK", label: "UK" },
+  { group: "Europe", value: "Germany", label: "Germany" },
+  { group: "Europe", value: "France", label: "France" },
+  { group: "North America", value: "North America - anywhere", label: "North America - anywhere" },
+  { group: "North America", value: "USA", label: "USA" },
+  { group: "North America", value: "Canada", label: "Canada" },
+  { group: "Flexible", value: "Open globally", label: "Open globally" },
+  { group: "Flexible", value: "No preference", label: "No preference" },
+];
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const toDropdownOption = (option) => {
+  if (typeof option === "string") {
+    return { value: option, label: option };
+  }
+
+  return {
+    value: option.value ?? option.label,
+    label: option.label ?? option.value,
+    group: option.group,
+  };
+};
+
+const sortedText = (entries) => [...entries].sort((left, right) => left.localeCompare(right));
+
+const getCitiesForCountry = (country) => sortedText(COUNTRY_CITIES[country] || []);
+
+const detectCountryFromAuth = (auth) => {
+  const phone = `${auth?.phoneE164 || ""} ${auth?.phone || ""}`.trim();
+  const normalized = phone.replace(/[^\d+]/g, "");
+  const match = [...PHONE_COUNTRIES]
+    .sort((left, right) => right.code.length - left.code.length)
+    .find((country) => normalized.startsWith(country.code));
+
+  return match?.country || "";
+};
+
+const parseIsoDate = (value) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) {
+    return null;
+  }
+
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    return null;
+  }
+
+  return date;
+};
+
+const formatIsoDate = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+const formatDisplayDate = (value) => {
+  const date = parseIsoDate(value);
+
+  if (!date) {
+    return "";
+  }
+
+  return `${String(date.getDate()).padStart(2, "0")} ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+};
+
+const calculateAge = (dob) => {
+  const birth = parseIsoDate(dob);
+
+  if (!birth) {
+    return "";
+  }
+
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const birthdayThisYear = new Date(today.getFullYear(), birth.getMonth(), birth.getDate());
+
+  if (today < birthdayThisYear) {
+    age -= 1;
+  }
+
+  return age >= 0 ? String(age) : "";
+};
+
+const normalizeInteger = (value) => value.replace(/\D/g, "");
+
+const normalizeDecimal = (value) => {
+  const clean = value.replace(/[^\d.]/g, "");
+  const [head, ...tail] = clean.split(".");
+
+  return tail.length ? `${head}.${tail.join("")}` : head;
+};
+
+const clampInches = (value) => {
+  const digits = normalizeInteger(value);
+
+  if (!digits) {
+    return "";
+  }
+
+  return String(Math.min(Number(digits), 11));
+};
+
+const needsSpecialization = (education) => ["Diploma", "Graduate", "Post Graduate"].includes(education);
+
+const formatHeightValue = (value) => {
+  if (value.heightUnit === "ft") {
+    if (!value.heightFeet) {
+      return "";
+    }
+
+    return `${value.heightFeet}'${value.heightInches || "0"}"`;
+  }
+
+  return value.heightCm ? `${value.heightCm} cm` : "";
+};
+
+const formatIncomeValue = (value) => {
+  if (!value.incomeAmount && !value.incomeCurrency) {
+    return "";
+  }
+
+  return [value.incomeCurrency, value.incomeAmount].filter(Boolean).join(" ");
+};
+
+const normalizeBiodata = (biodata) => {
+  const empty = createEmptyProfileState().biodata;
+  const merged = { ...empty, ...(biodata || {}) };
+
+  if (!Array.isArray(merged.languages)) {
+    merged.languages = [];
+  }
+
+  if (merged.weight && /[a-z]/i.test(merged.weight)) {
+    merged.weight = "";
+  }
+
+  if (!merged.incomeCurrency) {
+    merged.incomeCurrency = "INR";
+  }
+
+  return merged;
 };
 
 const Crescent = ({ size = 22, color = "currentColor" }) => (
@@ -230,33 +583,91 @@ const PhotoSlot = ({ name = "", aspect = "3 / 4", blurred = false, label, style 
 
 const STORAGE_KEY = "mehr_state_v1";
 
+const createEmptyProfileState = () => ({
+  biodata: {
+    dob: "",
+    gender: "",
+    marital: "",
+    country: "",
+    city: "",
+    height: "",
+    heightUnit: "cm",
+    heightCm: "",
+    heightFeet: "",
+    heightInches: "",
+    weight: "",
+    education: "",
+    specialization: "",
+    profession: "",
+    income: "",
+    incomeAmount: "",
+    incomeCurrency: "INR",
+    languages: [],
+    mother: "",
+    community: "",
+  },
+  islamic: { prayer: "", fasting: "", madhab: "", hijab: "", pilgrimage: "", finance: "" },
+  lifestyle: {
+    smoking: "",
+    alcohol: "",
+    activity: "",
+    diet: "",
+    fitnessSports: [],
+    creative: [],
+    intellectual: [],
+    socialLeisure: [],
+    weekendStyle: "",
+  },
+  health: {
+    share: "",
+    types: [],
+    description: "",
+    impact: "",
+    support: [],
+    visibility: "",
+    partnerPreference: "",
+  },
+  goals: {
+    marryOpen: [],
+    children: "",
+    timeline: "",
+    relocate: "",
+    polygamyView: "",
+    partnerMaritalStructure: "",
+    familyBackground: "",
+    preferredAgeMin: "",
+    preferredAgeMax: "",
+    preferredLocation: "",
+    consentShareProfileWithoutPhoto: false,
+    consentSharePhoto: false,
+    photoVisibility: false,
+    hlcMember: false,
+    preferenceClarification: "",
+  },
+  dealbreakers: [],
+  photos: [false, false, false],
+  personality: { answers: {}, qIndex: 0, type: null, scores: null },
+  profileStatus: {
+    biodata: false,
+    islamic: false,
+    lifestyle: false,
+    health: false,
+    goals: false,
+    dealbreakers: false,
+    photos: false,
+    personality: false,
+  },
+});
+
 const defaultState = {
   pov: "sister",
   step: "landing",
   auth: { phone: "", phoneE164: "", otp: "", session: "", tokens: null, verified: false },
   kycChosen: null,
+  kycUpload: null,
   intent: { ready: "", revert: false },
   wali: { invited: false, name: "", phone: "", relation: "Father" },
-  biodata: {
-    dob: "1998-03-14",
-    gender: "",
-    marital: "Never married",
-    country: "India",
-    city: "Hyderabad",
-    height: "5'6\"",
-    weight: "58 kg",
-    education: "B.Tech, CSE",
-    profession: "Product Designer",
-    income: "INR 12 LPA",
-    languages: ["English", "Urdu", "Hindi"],
-    mother: "Urdu",
-    community: "Sunni - Hanafi",
-  },
-  islamic: { prayer: "5x daily", madhab: "Hanafi", diet: "Strict halal", hijab: "Always" },
-  goals: { marryOpen: ["Never married"], children: "Want, inshaAllah", timeline: "6-12 months", relocate: "Within India" },
-  dealbreakers: ["Must pray 5x daily", "Must not smoke", "Monogamy only"],
-  photos: [false, false, false],
-  personality: { answers: {}, qIndex: 0, type: null, scores: null },
+  ...createEmptyProfileState(),
   discovery: { interestSent: [], dailyCount: 0, viewedId: null },
   completion: 0,
 };
@@ -535,30 +946,24 @@ function AppHeader({ title, eyebrow, back, right }) {
 }
 
 const SECTIONS = [
-  { id: "biodata", t: "Basic biodata", s: "Age, city, education, profession", w: 0.2, key: "biodata" },
-  { id: "islamic", t: "Islamic profile", s: "Prayer, madhab, diet, hijab/beard", w: 0.2, key: "islamic" },
-  { id: "goals", t: "Goals and marriage prefs", s: "Children, timeline, lifestyle", w: 0.18, key: "goals" },
+  { id: "biodata", t: "Basic biodata", s: "Age, city, education, profession", w: 0.16, key: "biodata" },
+  { id: "islamic", t: "Islamic profile", s: "Prayer, madhab, hijab/beard, worship", w: 0.16, key: "islamic" },
+  { id: "lifestyle", t: "Lifestyle", s: "Smoking, alcohol, activity, diet, interests", w: 0.14, key: "lifestyle" },
+  { id: "goals", t: "Goals and marriage prefs", s: "Children, timeline, relocation", w: 0.15, key: "goals" },
   { id: "dealbreakers", t: "Deal breakers", s: "Hard filters - never surfaced if violated", w: 0.12, key: "dealbreakers" },
-  { id: "photos", t: "Photos", s: "Watermarked, blurred to opposite gender", w: 0.2, key: "photos" },
-  { id: "personality-intro", t: "Personality (optional)", s: "60 questions - soft signal - never a filter", w: 0.1, key: "personality" },
+  { id: "photos", t: "Photos", s: "Watermarked, blurred to opposite gender", w: 0.14, key: "photos" },
+  { id: "health", t: "Health & Accessibility (Optional)", s: "Private health, accessibility, support, visibility", w: 0.13, key: "health" },
 ];
 
 function sectionDone(state, key) {
-  if (key === "biodata") return state.biodata.education && state.biodata.profession;
-  if (key === "islamic") return !!state.islamic.prayer;
-  if (key === "goals") return !!state.goals.timeline && !!state.goals.children;
-  if (key === "dealbreakers") return state.dealbreakers.length > 0;
-  if (key === "photos") return state.photos.filter(Boolean).length >= 2;
-  if (key === "personality") return !!state.personality.type;
-  return false;
+  return !!state.profileStatus?.[key];
 }
 
 function computeCompletion(state) {
   let total = 0;
 
   for (const section of SECTIONS) {
-    const done = sectionDone(state, section.key);
-    total += done ? section.w : state[section.key === "personality" ? "personality" : section.key] ? section.w * 0.4 : 0;
+    total += sectionDone(state, section.key) ? section.w : 0;
   }
 
   return Math.min(1, total);
@@ -592,10 +997,12 @@ function Landing({ set }) {
             <a href="#wali" style={{ color: "var(--ink-2)", fontSize: 14, textDecoration: "none" }}>
               For walis
             </a>
-            <button className="btn btn-ghost btn-sm" onClick={() => set({ step: "signup" })}>
-              Sign in
-            </button>
-            <button className="btn btn-primary btn-sm" onClick={() => set({ step: "signup" })}>
+            {!DEMO_SIGNUP_BYPASS ? (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => set({ step: "signup" })}>
+                Sign in
+              </button>
+            ) : null}
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => set({ step: "signup" })}>
               Begin
             </button>
           </nav>
@@ -628,10 +1035,10 @@ function Landing({ set }) {
               and a 10-profile-a-day cap that respects your time.
             </p>
             <div style={{ display: "flex", gap: 12, marginTop: 32, flexWrap: "wrap" }}>
-              <button className="btn btn-primary btn-lg" onClick={() => set({ step: "signup" })}>
+              <button type="button" className="btn btn-primary btn-lg" onClick={() => set({ step: "signup" })}>
                 Continue with phone <I.arrow size={16} />
               </button>
-              <button className="btn btn-ghost btn-lg" onClick={() => set({ step: "signup" })}>
+              <button type="button" className="btn btn-ghost btn-lg" onClick={() => set({ step: "signup" })}>
                 I&apos;m a wali / guardian
               </button>
             </div>
@@ -784,10 +1191,10 @@ function Landing({ set }) {
             Sign up takes two minutes. Profile completion is gradual - discoverability unlocks at 80%.
           </p>
           <div style={{ marginTop: 28, display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
-            <button className="btn btn-primary btn-lg" onClick={() => set({ step: "signup" })}>
+            <button type="button" className="btn btn-primary btn-lg" onClick={() => set({ step: "signup" })}>
               Begin
             </button>
-            <button className="btn btn-ghost btn-lg" onClick={() => set({ step: "signup" })}>
+            <button type="button" className="btn btn-ghost btn-lg" onClick={() => set({ step: "signup" })}>
               Read the FAQ
             </button>
           </div>
@@ -833,11 +1240,33 @@ function Signup({ state, set }) {
   const valid = phone.replace(/\D/g, "").length >= 8;
 
   const sendCode = async () => {
-    if (!valid || loading) {
+    if ((!valid && !DEMO_SIGNUP_BYPASS) || loading) {
       return;
     }
 
-    const phoneE164 = normalizePhoneNumber(country, phone);
+    const demoPhone = phone || "98765 43210";
+    const phoneE164 = normalizePhoneNumber(country, demoPhone);
+
+    if (DEMO_SIGNUP_BYPASS) {
+      set({
+        auth: {
+          ...state.auth,
+          phone: `${country} ${demoPhone}`,
+          phoneE164,
+          session: "",
+          otp: "",
+          tokens: null,
+          verified: true,
+        },
+        biodata: {
+          ...state.biodata,
+          country: "India",
+        },
+        step: "kyc",
+      });
+      return;
+    }
+
     setLoading(true);
     setError("");
 
@@ -863,7 +1292,7 @@ function Signup({ state, set }) {
   };
 
   return (
-    <AuthShell step={1} total={6} title="Your phone number" sub="We&apos;ll send you a 6-digit code, or use a social account.">
+    <AuthShell step={1} total={4} title="Create demo profile" sub="Continue as a new user. Country defaults to India for this demo.">
       <button className="btn btn-quiet btn-sm" style={{ marginBottom: 18, padding: "6px 0" }} onClick={() => set({ step: "landing" })}>
         <I.arrowL size={14} /> Back to home
       </button>
@@ -871,8 +1300,8 @@ function Signup({ state, set }) {
       <div className="label">Joining as</div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 14 }}>
         {[
-          { id: "sister", label: "Sister" },
-          { id: "brother", label: "Brother" },
+          { id: "sister", label: "Bride" },
+          { id: "brother", label: "Groom" },
         ].map((option) => (
           <button
             key={option.id}
@@ -885,16 +1314,8 @@ function Signup({ state, set }) {
         ))}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "100px 1fr", gap: 8 }}>
-        <select className="select" value={country} onChange={(event) => setCountry(event.target.value)}>
-          <option>+91</option>
-          <option>+65</option>
-          <option>+966</option>
-          <option>+971</option>
-          <option>+1</option>
-          <option>+44</option>
-          <option>+62</option>
-        </select>
+      <div style={{ display: "grid", gridTemplateColumns: "132px 1fr", gap: 8 }}>
+        <CountryCodePicker value={country} onChange={setCountry} />
         <input
           className="input"
           placeholder="98765 43210"
@@ -907,10 +1328,10 @@ function Signup({ state, set }) {
       <button
         className="btn btn-primary btn-lg"
         style={{ width: "100%", marginTop: 18 }}
-        disabled={!valid || loading}
+        disabled={(!valid && !DEMO_SIGNUP_BYPASS) || loading}
         onClick={sendCode}
       >
-        {loading ? "Sending..." : "Send code"} <I.arrow size={16} />
+        {loading ? "Sending..." : DEMO_SIGNUP_BYPASS ? "Continue" : "Send code"} <I.arrow size={16} />
       </button>
 
       {error ? (
@@ -919,26 +1340,367 @@ function Signup({ state, set }) {
         </p>
       ) : null}
 
-      <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "26px 0 18px", color: "var(--muted)" }}>
-        <hr className="divider" style={{ flex: 1 }} />
-        <span style={{ fontSize: 12, fontFamily: "var(--mono)", letterSpacing: "0.14em", textTransform: "uppercase" }}>
-          Or continue with
-        </span>
-        <hr className="divider" style={{ flex: 1 }} />
-      </div>
+      {SHOW_SOCIAL_SIGNUP ? (
+        <>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "26px 0 18px", color: "var(--muted)" }}>
+            <hr className="divider" style={{ flex: 1 }} />
+            <span style={{ fontSize: 12, fontFamily: "var(--mono)", letterSpacing: "0.14em", textTransform: "uppercase" }}>
+              Or continue with
+            </span>
+            <hr className="divider" style={{ flex: 1 }} />
+          </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-        {["Google", "Apple", "LinkedIn"].map((provider) => (
-          <button key={provider} className="btn btn-ghost" style={{ height: 46 }}>
-            {provider}
-          </button>
-        ))}
-      </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+            {["Google", "Apple", "LinkedIn"].map((provider) => (
+              <button
+                key={provider}
+                className="btn btn-ghost"
+                disabled
+                title="Social signup is disabled for the MVP."
+                style={{ height: 46, opacity: 0.45, cursor: "not-allowed" }}
+              >
+                {provider}
+              </button>
+            ))}
+          </div>
 
-      <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 18 }}>
-        Social accounts must be at least 6 months old. By continuing you accept our Terms and Privacy Policy.
-      </p>
+          <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 18 }}>
+            Social signup is disabled for the MVP. By continuing you accept our Terms and Privacy Policy.
+          </p>
+        </>
+      ) : null}
     </AuthShell>
+  );
+}
+
+function CountryCodePicker({ value, onChange }) {
+  const [open, setOpen] = oS(false);
+  const pickerRef = oR(null);
+  const selected = PHONE_COUNTRIES.find((country) => country.code === value) || PHONE_COUNTRIES[0];
+
+  oE(() => {
+    if (!open) {
+      return undefined;
+    }
+
+    const onPointerDown = (event) => {
+      if (!pickerRef.current?.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={pickerRef} style={{ position: "relative" }}>
+      <button
+        type="button"
+        className={`country-select${open ? " open" : ""}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <span>
+          <span className="country-code">{selected.code}</span>
+          <span className="country-label">{selected.label}</span>
+        </span>
+        <I.chevD size={14} />
+      </button>
+
+      {open ? (
+        <div className="country-menu" role="listbox">
+          {PHONE_COUNTRIES.map((country) => (
+            <button
+              key={country.code}
+              type="button"
+              className={`country-option${country.code === value ? " selected" : ""}`}
+              role="option"
+              aria-selected={country.code === value}
+              onClick={() => {
+                onChange(country.code);
+                setOpen(false);
+              }}
+            >
+              <span>{country.code}</span>
+              <small>{country.label}</small>
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ThemedSelect({
+  value,
+  onChange,
+  options,
+  placeholder = "Select",
+  searchable = false,
+  multi = false,
+  disabled = false,
+  className = "",
+}) {
+  const [open, setOpen] = oS(false);
+  const [query, setQuery] = oS("");
+  const selectRef = oR(null);
+  const normalizedOptions = options.map(toDropdownOption);
+  const selectedValues = multi ? (Array.isArray(value) ? value : []) : value ? [value] : [];
+  const selectedOptions = selectedValues.map((entry) => normalizedOptions.find((option) => option.value === entry)).filter(Boolean);
+  const queryText = query.trim().toLowerCase();
+  const filteredOptions = queryText
+    ? normalizedOptions.filter((option) => option.label.toLowerCase().includes(queryText) || option.value.toLowerCase().includes(queryText))
+    : normalizedOptions;
+
+  oE(() => {
+    if (!open) {
+      return undefined;
+    }
+
+    const onPointerDown = (event) => {
+      if (!selectRef.current?.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  const setSelection = (option) => {
+    if (multi) {
+      const next = selectedValues.includes(option.value)
+        ? selectedValues.filter((entry) => entry !== option.value)
+        : [...selectedValues, option.value];
+      onChange(next);
+      return;
+    }
+
+    onChange(option.value);
+    setOpen(false);
+    setQuery("");
+  };
+
+  let lastGroup = "";
+
+  return (
+    <div ref={selectRef} className={`themed-select ${className}${open ? " is-open" : ""}${disabled ? " is-disabled" : ""}`}>
+      <button
+        type="button"
+        className={`themed-select-trigger${multi ? " multi" : ""}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={() => {
+          if (!disabled) {
+            setOpen((current) => !current);
+          }
+        }}
+      >
+        {multi ? (
+          <span className="themed-select-values">
+            {selectedOptions.length ? (
+              selectedOptions.map((option) => (
+                <span key={option.value} className="themed-select-chip">
+                  {option.label}
+                </span>
+              ))
+            ) : (
+              <span className="themed-select-placeholder">{placeholder}</span>
+            )}
+          </span>
+        ) : (
+          <span className={selectedOptions[0] ? "themed-select-value" : "themed-select-placeholder"}>
+            {selectedOptions[0]?.label || placeholder}
+          </span>
+        )}
+        <I.chevD size={14} />
+      </button>
+
+      {open ? (
+        <div className="themed-select-menu" role="listbox" aria-multiselectable={multi || undefined}>
+          {searchable ? (
+            <label className="themed-select-search">
+              <I.search size={14} />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Type to search"
+                autoFocus
+              />
+            </label>
+          ) : null}
+
+          <div className="themed-select-list">
+            {filteredOptions.length ? (
+              filteredOptions.map((option) => {
+                const selected = selectedValues.includes(option.value);
+                const showGroup = option.group && option.group !== lastGroup;
+                lastGroup = option.group || lastGroup;
+
+                return (
+                  <React.Fragment key={`${option.group || "option"}-${option.value}`}>
+                    {showGroup ? <div className="themed-select-group">{option.group}</div> : null}
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      className={`themed-select-option${selected ? " selected" : ""}`}
+                      onClick={() => setSelection(option)}
+                    >
+                      <span>{option.label}</span>
+                      {selected ? <I.check size={14} stroke={2.4} /> : null}
+                    </button>
+                  </React.Fragment>
+                );
+              })
+            ) : (
+              <div className="themed-select-empty">No matches</div>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ThemedDatePicker({ value, onChange }) {
+  const [open, setOpen] = oS(false);
+  const selectedDate = parseIsoDate(value);
+  const today = new Date();
+  const todayOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const initialDate = selectedDate || new Date(today.getFullYear() - 25, 0, 1);
+  const [displayDate, setDisplayDate] = oS(new Date(initialDate.getFullYear(), initialDate.getMonth(), 1));
+  const pickerRef = oR(null);
+  const yearOptions = Array.from({ length: today.getFullYear() - 1900 + 1 }, (_, index) => String(today.getFullYear() - index));
+  const monthOptions = MONTH_NAMES.map((month, index) => ({ value: String(index), label: month }));
+  const firstOfMonth = new Date(displayDate.getFullYear(), displayDate.getMonth(), 1);
+  const daysInMonth = new Date(displayDate.getFullYear(), displayDate.getMonth() + 1, 0).getDate();
+  const blanks = Array.from({ length: firstOfMonth.getDay() }, (_, index) => `blank-${index}`);
+  const days = Array.from({ length: daysInMonth }, (_, index) => index + 1);
+
+  oE(() => {
+    if (selectedDate) {
+      setDisplayDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1));
+    }
+  }, [value]);
+
+  oE(() => {
+    if (!open) {
+      return undefined;
+    }
+
+    const onPointerDown = (event) => {
+      if (!pickerRef.current?.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  const moveMonth = (delta) => {
+    setDisplayDate((current) => new Date(current.getFullYear(), current.getMonth() + delta, 1));
+  };
+
+  return (
+    <div ref={pickerRef} className={`date-picker${open ? " is-open" : ""}`}>
+      <button type="button" className="date-trigger" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
+        <span className={value ? "themed-select-value" : "themed-select-placeholder"}>{formatDisplayDate(value) || "Select date"}</span>
+        <I.calendar size={15} />
+      </button>
+
+      {open ? (
+        <div className="date-popover" role="dialog" aria-label="Choose date of birth">
+          <div className="date-toolbar">
+            <button type="button" className="date-nav" onClick={() => moveMonth(-1)} aria-label="Previous month">
+              <I.arrowL size={14} />
+            </button>
+            <div className="date-toolbar-selects">
+              <ThemedSelect
+                value={String(displayDate.getMonth())}
+                onChange={(month) => setDisplayDate((current) => new Date(current.getFullYear(), Number(month), 1))}
+                options={monthOptions}
+                className="compact"
+              />
+              <ThemedSelect
+                value={String(displayDate.getFullYear())}
+                onChange={(year) => setDisplayDate((current) => new Date(Number(year), current.getMonth(), 1))}
+                options={yearOptions}
+                searchable
+                className="compact"
+              />
+            </div>
+            <button type="button" className="date-nav" onClick={() => moveMonth(1)} aria-label="Next month">
+              <I.arrow size={14} />
+            </button>
+          </div>
+
+          <div className="date-weekdays">
+            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
+              <span key={day}>{day}</span>
+            ))}
+          </div>
+
+          <div className="date-grid">
+            {blanks.map((blank) => (
+              <span key={blank} />
+            ))}
+            {days.map((day) => {
+              const dayDate = new Date(displayDate.getFullYear(), displayDate.getMonth(), day);
+              const iso = formatIsoDate(dayDate);
+              const selected = iso === value;
+              const disabled = dayDate > todayOnly;
+
+              return (
+                <button
+                  key={iso}
+                  type="button"
+                  className={`date-day${selected ? " selected" : ""}`}
+                  disabled={disabled}
+                  onClick={() => {
+                    onChange(iso);
+                    setOpen(false);
+                  }}
+                >
+                  {day}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -1018,7 +1780,7 @@ function Otp({ state, set }) {
   };
 
   return (
-    <AuthShell step={1} total={6} title="Enter the 6-digit code" sub={`Sent to ${state.auth.phone || "+91 ... .. ...."}`}>
+    <AuthShell step={1} total={4} title="Enter the 6-digit code" sub={`Sent to ${state.auth.phone || "+91 ... .. ...."}`}>
       <button className="btn btn-quiet btn-sm" style={{ marginBottom: 18, padding: "6px 0" }} onClick={() => set({ step: "signup" })}>
         <I.arrowL size={14} /> Change number
       </button>
@@ -1071,30 +1833,51 @@ function Otp({ state, set }) {
   );
 }
 
-function Kyc({ set }) {
-  const docs = [
-    { id: "aadhaar", t: "Aadhaar", s: "via DigiLocker - most trusted", icon: "shield" },
-    { id: "pan", t: "PAN card", s: "Quick verify, ~30s", icon: "doc" },
-    { id: "passport", t: "Passport", s: "International members", icon: "globe" },
-    { id: "voter", t: "Voter ID", s: "Indian residents", icon: "doc" },
-    { id: "dl", t: "Driving Licence", s: "Photo + DOB", icon: "doc" },
-  ];
+const KYC_DOCUMENTS = [
+  {
+    id: "national-id",
+    t: "Aadhaar or National-ID",
+    icon: "shield",
+    uploads: [
+      { id: "front", label: "Front side" },
+      { id: "back", label: "Back side" },
+    ],
+  },
+  {
+    id: "passport",
+    t: "Passport",
+    icon: "globe",
+    uploads: [{ id: "photo-page", label: "Passport photo page" }],
+  },
+  {
+    id: "driving-license",
+    t: "Driving License",
+    icon: "doc",
+    uploads: [
+      { id: "front", label: "Front side" },
+      { id: "back", label: "Back side" },
+    ],
+  },
+];
 
+const findKycDocument = (id) => KYC_DOCUMENTS.find((doc) => doc.id === id) || KYC_DOCUMENTS[0];
+
+function Kyc({ set }) {
   return (
     <AuthShell
       step={2}
-      total={6}
+      total={4}
       eyebrow="Optional - skippable"
       title="Verify your identity"
       sub="Verified profiles get 3x more responses. You can skip and verify later - verified badge is withheld until you do."
     >
       <div style={{ display: "grid", gap: 8 }}>
-        {docs.map((doc) => (
+        {KYC_DOCUMENTS.map((doc) => (
           <button
             key={doc.id}
             className="option"
             onClick={() => {
-              set({ kycChosen: doc.id, step: "intent" });
+              set({ kycChosen: doc.id, step: "kyc-upload" });
             }}
             style={{ padding: 16, alignItems: "flex-start" }}
           >
@@ -1115,7 +1898,6 @@ function Kyc({ set }) {
               </div>
               <div>
                 <div style={{ fontWeight: 500 }}>{doc.t}</div>
-                <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>{doc.s}</div>
               </div>
             </div>
             <I.chev size={16} style={{ color: "var(--muted)" }} />
@@ -1130,21 +1912,157 @@ function Kyc({ set }) {
   );
 }
 
+function KycUpload({ state, set, kycUploadDrafts, setKycUploadDrafts }) {
+  const doc = findKycDocument(state.kycChosen);
+  const uploads = kycUploadDrafts[doc.id] || {};
+  const complete = doc.uploads.every((slot) => uploads[slot.id]);
+
+  const chooseFile = (slotId, file) => {
+    if (!file) return;
+    setKycUploadDrafts((current) => ({
+      ...current,
+      [doc.id]: {
+        ...(current[doc.id] || {}),
+        [slotId]: {
+          name: file.name,
+          preview: URL.createObjectURL(file),
+        },
+      },
+    }));
+  };
+
+  const submit = () => {
+    if (!complete) return;
+    set({
+      kycUpload: {
+        documentType: doc.id,
+        documentLabel: doc.t,
+        uploadedSlots: doc.uploads.map((slot) => slot.id),
+        uploadedFileNames: doc.uploads.reduce((fileNames, slot) => ({ ...fileNames, [slot.id]: uploads[slot.id]?.name || "" }), {}),
+        status: "submitted",
+        submittedAt: new Date().toISOString(),
+      },
+      step: "intent",
+    });
+  };
+
+  return (
+    <AuthShell
+      step={2}
+      total={4}
+      eyebrow="Scan and upload"
+      title={doc.t}
+      sub="Take clear pictures of the required document pages. Keep all corners visible and avoid glare."
+    >
+      <div style={{ display: "grid", gap: 10 }}>
+        {doc.uploads.map((slot) => {
+          const selected = uploads[slot.id];
+          return (
+            <label
+              key={slot.id}
+              className={`option${selected ? " selected" : ""}`}
+              style={{ padding: 16, alignItems: "center", cursor: "pointer" }}
+            >
+              <div style={{ display: "flex", gap: 14, alignItems: "center", minWidth: 0 }}>
+                <div
+                  style={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: "var(--r)",
+                    background: selected ? "rgba(25,80,75,.12)" : "var(--cream-2)",
+                    color: "var(--teal)",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    overflow: "hidden",
+                    flex: "0 0 auto",
+                  }}
+                >
+                  {selected ? (
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        display: "block",
+                        backgroundImage: `url(${selected.preview})`,
+                        backgroundSize: "cover",
+                        backgroundPosition: "center",
+                      }}
+                    />
+                  ) : (
+                    <I.camera size={22} />
+                  )}
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 500 }}>{slot.label}</div>
+                  <div
+                    style={{
+                      fontSize: 12,
+                      color: selected ? "var(--teal)" : "var(--muted)",
+                      marginTop: 2,
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {selected ? selected.name : "Tap to scan or upload a picture"}
+                  </div>
+                </div>
+              </div>
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                style={{ display: "none" }}
+                onChange={(event) => chooseFile(slot.id, event.target.files?.[0])}
+              />
+              {selected ? <I.check size={18} style={{ color: "var(--teal)" }} /> : <I.chev size={16} style={{ color: "var(--muted)" }} />}
+            </label>
+          );
+        })}
+      </div>
+
+      <button
+        className="btn btn-primary"
+        style={{ width: "100%", marginTop: 18 }}
+        disabled={!complete}
+        onClick={submit}
+      >
+        Continue <I.arrow size={18} />
+      </button>
+
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginTop: 12, flexWrap: "wrap" }}>
+        <button className="btn btn-quiet" style={{ color: "var(--muted)" }} onClick={() => set({ step: "kyc" })}>
+          Back to document options
+        </button>
+        <button className="btn btn-quiet" style={{ color: "var(--muted)" }} onClick={() => set({ step: "intent" })}>
+          Skip - verify later
+        </button>
+      </div>
+    </AuthShell>
+  );
+}
+
 function Intent({ state, set }) {
   const [value, setValue] = oS({
     ready: state.intent.ready,
-    revert: state.intent.revert,
   });
   const ready = value.ready;
+  const backToKycStep = state.kycChosen ? "kyc-upload" : "kyc";
 
   return (
     <AuthShell
       step={3}
-      total={6}
+      total={4}
       eyebrow="Mandatory - not casual"
       title="Your intent"
       sub="This isn't a dating app. We ask everyone the same. Your answers are private and time-stamped for our integrity audit."
     >
+      <button className="btn btn-quiet btn-sm" style={{ marginBottom: 18, padding: "6px 0" }} onClick={() => set({ step: backToKycStep })}>
+        <I.arrowL size={14} /> Back to identity verification
+      </button>
+
       <div className="label">Are you actively seeking marriage?</div>
       <div style={{ display: "grid", gap: 8, marginBottom: 22 }}>
         {["Yes - within 6-12 months", "Yes - within 1-2 years", "Exploring, prayerfully"].map((option) => (
@@ -1158,18 +2076,6 @@ function Intent({ state, set }) {
           </button>
         ))}
       </div>
-
-      <label style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "12px 0", cursor: "pointer" }}>
-        <input
-          type="checkbox"
-          checked={value.revert}
-          onChange={(event) => setValue({ ...value, revert: event.target.checked })}
-          style={{ accentColor: "var(--teal)", marginTop: 2 }}
-        />
-        <span style={{ fontSize: 14, color: "var(--ink-2)" }}>
-          I&apos;m a revert without a Muslim family network - show me the Digital Wali path.
-        </span>
-      </label>
 
       <button
         className="btn btn-primary btn-lg"
@@ -1185,16 +2091,61 @@ function Intent({ state, set }) {
 
 function Wali({ state, set }) {
   const [value, setValue] = oS({ name: state.wali.name, phone: state.wali.phone, relation: state.wali.relation });
+  const [notice, setNotice] = oS("");
+  const inviteTimer = oR(null);
   const valid = value.name.length > 1 && value.phone.replace(/\D/g, "").length >= 8;
+
+  oE(() => () => {
+    if (inviteTimer.current) {
+      window.clearTimeout(inviteTimer.current);
+    }
+  }, []);
+
+  const goToBiodata = (wali) => {
+    set({ ...createEmptyProfileState(), wali, step: "biodata" });
+  };
+
+  const sendInvite = () => {
+    if (!valid) return;
+    setNotice("Invite sent");
+    set({ ...createEmptyProfileState(), wali: { ...value, invited: true } });
+
+    if (inviteTimer.current) {
+      window.clearTimeout(inviteTimer.current);
+    }
+
+    inviteTimer.current = window.setTimeout(() => {
+      set({ step: "biodata" });
+    }, 900);
+  };
 
   return (
     <AuthShell
       step={4}
-      total={6}
+      total={4}
       eyebrow="Family-first architecture"
       title="Invite your wali"
       sub="Your guardian will get visibility - not your messages. They can flag concerns; only you accept or decline."
     >
+      {notice ? (
+        <div
+          role="status"
+          style={{
+            marginBottom: 18,
+            padding: "12px 14px",
+            borderRadius: "var(--r)",
+            background: "rgba(25,80,75,.12)",
+            color: "var(--teal)",
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            fontWeight: 500,
+          }}
+        >
+          <I.check size={16} stroke={2.5} /> {notice}
+        </div>
+      ) : null}
+
       <div className="label">Wali&apos;s name</div>
       <input
         className="input"
@@ -1205,16 +2156,14 @@ function Wali({ state, set }) {
       />
 
       <div className="label">Relationship</div>
-      <select
-        className="select"
-        value={value.relation}
-        onChange={(event) => setValue({ ...value, relation: event.target.value })}
-        style={{ marginBottom: 14 }}
-      >
-        {["Father", "Brother", "Uncle", "Grandfather", "Digital wali (scholar)"].map((relation) => (
-          <option key={relation}>{relation}</option>
-        ))}
-      </select>
+      <div style={{ marginBottom: 14 }}>
+        <ThemedSelect
+          value={value.relation}
+          onChange={(relation) => setValue({ ...value, relation })}
+          options={WALI_RELATION_OPTIONS}
+          placeholder="Select relationship"
+        />
+      </div>
 
       <div className="label">Wali&apos;s phone</div>
       <input
@@ -1226,16 +2175,24 @@ function Wali({ state, set }) {
       />
 
       <div className="stack-sm" style={{ display: "flex", gap: 10, marginTop: 18 }}>
-        <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => set({ step: "profile-hub" })}>
+        <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => goToBiodata({ ...value, invited: false })}>
           Invite later
         </button>
         <button
           className="btn btn-primary"
           style={{ flex: 1 }}
-          disabled={!valid}
-          onClick={() => set({ wali: { ...value, invited: true }, step: "profile-hub" })}
+          disabled={!valid || !!notice}
+          onClick={sendInvite}
         >
-          Send invite <I.arrow size={16} />
+          {notice ? (
+            <>
+              Invite sent <I.check size={16} />
+            </>
+          ) : (
+            <>
+              Send invite <I.arrow size={16} />
+            </>
+          )}
         </button>
       </div>
 
@@ -1352,61 +2309,213 @@ function ProfileHub({ state, set }) {
   );
 }
 
+function HeightControl({ value, onChange }) {
+  const unit = value.heightUnit || "cm";
+
+  return (
+    <div className="height-control">
+      <div className="segmented-control" role="group" aria-label="Height unit">
+        {[
+          { id: "cm", label: "cm" },
+          { id: "ft", label: "ft / in" },
+        ].map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            className={unit === option.id ? "active" : ""}
+            onClick={() => onChange({ heightUnit: option.id })}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+
+      {unit === "ft" ? (
+        <div className="inline-field-grid height-ft-grid">
+          <input
+            className="input"
+            inputMode="numeric"
+            value={value.heightFeet || ""}
+            onChange={(event) => onChange({ heightUnit: "ft", heightFeet: normalizeInteger(event.target.value).slice(0, 1) })}
+            placeholder="Feet"
+          />
+          <input
+            className="input"
+            inputMode="numeric"
+            value={value.heightInches || ""}
+            onChange={(event) => onChange({ heightUnit: "ft", heightInches: clampInches(event.target.value) })}
+            placeholder="Inches"
+          />
+        </div>
+      ) : (
+        <input
+          className="input"
+          inputMode="numeric"
+          value={value.heightCm || ""}
+          onChange={(event) => onChange({ heightUnit: "cm", heightCm: normalizeInteger(event.target.value).slice(0, 3) })}
+          placeholder="e.g. 170"
+        />
+      )}
+    </div>
+  );
+}
+
 function Biodata({ state, set }) {
-  const [value, setValue] = pS(state.biodata);
-  const save = () => set({ biodata: value, step: "profile-hub" });
-  const update = (key) => (event) => setValue({ ...value, [key]: event.target.value });
+  const [value, setValue] = pS(() => normalizeBiodata(state.biodata));
+  const phoneCountry = detectCountryFromAuth(state.auth);
+  const profileCountry = phoneCountry || value.country;
+  const cityOptions = getCitiesForCountry(profileCountry);
+  const maritalOptions =
+    state.pov === "brother"
+      ? ["Never married", "Married", "Divorced", "Annulled", "Widowed"]
+      : ["Never married", "Divorced", "Annulled", "Widowed"];
+  const age = calculateAge(value.dob);
+  const showSpecialization = needsSpecialization(value.education);
+  const setPatch = (patch) => setValue((current) => ({ ...current, ...patch }));
+  const setHeightPatch = (patch) =>
+    setValue((current) => {
+      const next = { ...current, ...patch };
+      return { ...next, height: formatHeightValue(next) };
+    });
+  const setIncomePatch = (patch) =>
+    setValue((current) => {
+      const next = { ...current, ...patch };
+      return { ...next, income: formatIncomeValue(next) };
+    });
+  const update = (key) => (event) => setPatch({ [key]: event.target.value });
+
+  oE(() => {
+    setValue((current) => {
+      let next = current;
+
+      if (phoneCountry && current.country !== phoneCountry) {
+        next = { ...next, country: phoneCountry, city: "" };
+      }
+
+      if (next.marital && !maritalOptions.includes(next.marital)) {
+        next = { ...next, marital: "" };
+      }
+
+      return next;
+    });
+  }, [phoneCountry, state.pov]);
+
+  oE(() => {
+    setValue((current) => (current.weight && /[a-z]/i.test(current.weight) ? { ...current, weight: "" } : current));
+  }, []);
+
+  const save = () => {
+    const normalized = {
+      ...value,
+      country: profileCountry,
+      height: formatHeightValue(value),
+      weight: normalizeDecimal(value.weight),
+      specialization: showSpecialization ? value.specialization : "",
+      income: formatIncomeValue(value),
+    };
+
+    set({ biodata: normalized, profileStatus: { ...state.profileStatus, biodata: true }, step: "islamic" });
+  };
 
   return (
     <>
       <AppHeader
         back={() => set({ step: "profile-hub" })}
-        eyebrow="Profile - 1 of 5"
+        eyebrow="Profile - 1 of 7"
         title="Basic biodata"
         right={<button className="btn btn-primary btn-sm" onClick={save}>Save and continue</button>}
       />
       <div style={{ padding: "32px", maxWidth: 760 }}>
         <FormGrid>
           <Field label="Date of birth">
-            <input className="input" type="date" value={value.dob} onChange={update("dob")} />
+            <ThemedDatePicker value={value.dob} onChange={(dob) => setPatch({ dob })} />
+          </Field>
+          <Field label="Age">
+            <input className="input input-readonly" value={age ? `${age} years` : ""} placeholder="Auto calculated" readOnly />
           </Field>
           <Field label="Marital status">
-            <select className="select" value={value.marital} onChange={update("marital")}>
-              {["Never married", "Divorced", "Annulled", "Widowed"].map((option) => (
-                <option key={option}>{option}</option>
-              ))}
-            </select>
+            <ThemedSelect value={value.marital} onChange={(marital) => setPatch({ marital })} options={maritalOptions} placeholder="Select marital status" />
           </Field>
           <Field label="Country">
-            <select className="select" value={value.country} onChange={update("country")}>
-              {["India", "UAE", "UK", "USA", "Indonesia", "Pakistan", "Other"].map((option) => (
-                <option key={option}>{option}</option>
-              ))}
-            </select>
+            <div className="readonly-control">
+              <span>{profileCountry || "Detected after phone login"}</span>
+            </div>
           </Field>
-          <Field label="City">
-            <input className="input" value={value.city} onChange={update("city")} />
+          <Field label="City living in">
+            <ThemedSelect
+              value={value.city}
+              onChange={(city) => setPatch({ city })}
+              options={cityOptions}
+              placeholder={profileCountry ? "Search city" : "Country required"}
+              searchable
+              disabled={!profileCountry || !cityOptions.length}
+            />
           </Field>
           <Field label="Height">
-            <input className="input" value={value.height} onChange={update("height")} />
+            <HeightControl value={value} onChange={setHeightPatch} />
           </Field>
-          <Field label="Weight">
-            <input className="input" value={value.weight} onChange={update("weight")} />
+          <Field label="Weight (KG)">
+            <input
+              className="input"
+              inputMode="decimal"
+              value={value.weight}
+              onChange={(event) => setPatch({ weight: normalizeDecimal(event.target.value) })}
+              placeholder="58"
+            />
           </Field>
-          <Field label="Education" wide>
-            <input className="input" value={value.education} onChange={update("education")} />
+          <Field label="Education">
+            <ThemedSelect
+              value={value.education}
+              onChange={(education) => setPatch({ education, specialization: needsSpecialization(education) ? value.specialization : "" })}
+              options={EDUCATION_OPTIONS}
+              placeholder="Select education"
+            />
           </Field>
-          <Field label="Profession" wide>
+          {showSpecialization ? (
+            <Field label="Specialization">
+              <input className="input" value={value.specialization} onChange={update("specialization")} placeholder="B.E CSE" />
+            </Field>
+          ) : null}
+          <Field label="Profession" wide={!showSpecialization}>
             <input className="input" value={value.profession} onChange={update("profession")} />
           </Field>
-          <Field label="Annual income">
-            <input className="input" value={value.income} onChange={update("income")} />
+          <Field label="Annual Income" wide>
+            <div className="inline-field-grid income-grid">
+              <input
+                className="input"
+                inputMode="decimal"
+                value={value.incomeAmount}
+                onChange={(event) => setIncomePatch({ incomeAmount: normalizeDecimal(event.target.value) })}
+                placeholder="Amount"
+              />
+              <ThemedSelect
+                value={value.incomeCurrency}
+                onChange={(incomeCurrency) => setIncomePatch({ incomeCurrency })}
+                options={CURRENCY_OPTIONS}
+                placeholder="Currency"
+                searchable
+                className="currency-select"
+              />
+            </div>
           </Field>
           <Field label="Mother tongue">
-            <input className="input" value={value.mother} onChange={update("mother")} />
+            <ThemedSelect
+              value={value.mother}
+              onChange={(mother) => setPatch({ mother })}
+              options={LANGUAGE_OPTIONS}
+              placeholder="Select mother tongue"
+              searchable
+            />
           </Field>
-          <Field label="Community / madhab" wide>
-            <input className="input" value={value.community} onChange={update("community")} />
+          <Field label="Languages spoken" wide>
+            <ThemedSelect
+              value={value.languages}
+              onChange={(languages) => setPatch({ languages })}
+              options={LANGUAGE_OPTIONS}
+              placeholder="Search and select languages"
+              searchable
+              multi
+            />
           </Field>
         </FormGrid>
 
@@ -1446,7 +2555,7 @@ const Field = ({ label, children, wide }) => (
 
 function IslamicProfile({ state, set }) {
   const [value, setValue] = pS(state.islamic);
-  const save = () => set({ islamic: value, step: "goals" });
+  const save = () => set({ islamic: value, profileStatus: { ...state.profileStatus, islamic: true }, step: "lifestyle" });
 
   const Group = ({ label, options, keyName }) => (
     <div style={{ marginBottom: 26 }}>
@@ -1470,7 +2579,7 @@ function IslamicProfile({ state, set }) {
     <>
       <AppHeader
         back={() => set({ step: "profile-hub" })}
-        eyebrow="Profile - 2 of 5"
+        eyebrow="Profile - 2 of 7"
         title="Your practice"
         right={<button className="btn btn-primary btn-sm" onClick={save}>Save and continue</button>}
       />
@@ -1479,18 +2588,253 @@ function IslamicProfile({ state, set }) {
           No judgement - used for compatibility only. Be honest; it helps match you with someone on a similar path.
         </p>
 
-        <Group label="Prayer" keyName="prayer" options={["5x daily", "Most prayers", "Occasionally", "Rarely"]} />
-        <Group label="Madhab" keyName="madhab" options={["Hanafi", "Shafi'i", "Maliki", "Hanbali", "Just Sunni", "Shia", "Other", "Open"]} />
-        <Group label="Dietary" keyName="diet" options={["Strict halal", "Halal-conscious", "Lenient"]} />
-        <Group label={state.pov === "sister" ? "Hijab" : "Beard"} keyName="hijab" options={["Always", "Sometimes", "No"]} />
+        <Group label="Prayer" keyName="prayer" options={["5x daily", "5x daily + Sunnah", "Most prayers", "Occasionally", "Rarely", "Learning"]} />
+        <Group
+          label="Fasting"
+          keyName="fasting"
+          options={["Always (Ramadan + voluntary)", "Regularly (Ramadan only)", "Occasionally", "Rarely"]}
+        />
+        <Group label="Madhab" keyName="madhab" options={["Hanafi", "Shafi'i", "Maliki", "Hanbali", "Mixed", "Just Sunni", "Sunni Salafi", "Shia"]} />
+        <Group
+          label={state.pov === "sister" ? "Hijab Practice" : "Beard"}
+          keyName="hijab"
+          options={
+            state.pov === "sister"
+              ? [
+                  "Always wears hijab",
+                  "Sometimes wears hijab",
+                  "Wears hijab most of the time",
+                  "Planning to start wearing hijab",
+                  "Does not wear hijab",
+                ]
+              : ["Keeps a full beard (religious practice)", "Keeps a beard (style + religious)", "Occasionally keeps beard", "Clean-shaven"]
+          }
+        />
+        <Group
+          label="Hajj / Umrah Status"
+          keyName="pilgrimage"
+          options={["Completed Hajj", "Completed Umrah", "Completed both Hajj & Umrah", "Planning to perform", "Not yet performed"]}
+        />
+        <Group
+          label="Financial Practices (Interest/Riba)"
+          keyName="finance"
+          options={["Strictly avoids interest (Riba-free)", "Tries to avoid interest", "Not strict about it", "Prefer not to say"]}
+        />
+      </div>
+    </>
+  );
+}
+
+function LifestyleHabits({ state, set }) {
+  const emptyLifestyle = createEmptyProfileState().lifestyle;
+  const [value, setValue] = pS({ ...emptyLifestyle, ...(state.lifestyle || {}) });
+  const save = () => set({ lifestyle: value, profileStatus: { ...state.profileStatus, lifestyle: true }, step: "health" });
+
+  const Group = ({ label, options, keyName, multi }) => {
+    const list = Array.isArray(value[keyName]) ? value[keyName] : [];
+
+    return (
+      <div style={{ marginBottom: 26 }}>
+        <div className="label">{label}</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {options.map((option) => {
+            const selected = multi ? list.includes(option) : value[keyName] === option;
+
+            return (
+              <button
+                key={option}
+                className={`option${selected ? " selected" : ""}`}
+                onClick={() => {
+                  if (multi) {
+                    setValue({
+                      ...value,
+                      [keyName]: selected ? list.filter((entry) => entry !== option) : [...list, option],
+                    });
+                  } else {
+                    setValue({ ...value, [keyName]: option });
+                  }
+                }}
+                style={{ width: "auto", padding: "10px 16px" }}
+              >
+                {option}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <>
+      <AppHeader
+        back={() => set({ step: "profile-hub" })}
+        eyebrow="Profile - 3 of 7"
+        title="Lifestyle"
+        right={<button className="btn btn-primary btn-sm" onClick={save}>Save and continue</button>}
+      />
+      <div style={{ padding: "32px", maxWidth: 820 }}>
+        <p style={{ marginBottom: 28, color: "var(--muted)" }}>
+          These habits help avoid mismatches early. Answer plainly; sensitive fields are treated as compatibility signals, not public labels.
+        </p>
+
+        <Group label="Smoking" keyName="smoking" options={["Never", "Occasionally", "Regularly", "Trying to quit", "Prefer not to say"]} />
+        <Group label="Alcohol Consumption" keyName="alcohol" options={["Never", "Occasionally", "Socially", "Regularly", "Prefer not to say"]} />
+        <Group label="Activity Level" keyName="activity" options={["Very active", "Active", "Moderately active", "Not very active"]} />
+        <Group
+          label="Diet Type"
+          keyName="diet"
+          options={["Strictly halal", "Halal mostly", "Vegetarian", "Vegan", "No specific preference", "Prefer not to say", "Eggetarian"]}
+        />
+        <Group label="Fitness & Sports" keyName="fitnessSports" multi options={["Gym / Fitness", "Running", "Football", "Cricket", "Swimming", "Yoga"]} />
+        <Group label="Creative" keyName="creative" multi options={["Painting", "Photography", "Writing", "Music", "Singing"]} />
+        <Group label="Intellectual" keyName="intellectual" multi options={["Reading", "Blogging", "Learning languages", "Technology"]} />
+        <Group label="Social & Leisure" keyName="socialLeisure" multi options={["Traveling", "Cooking", "Watching movies", "Gaming", "Volunteering"]} />
+        <Group label="Weekend Style" keyName="weekendStyle" options={["Staying at home", "Going out", "Mix of both"]} />
+      </div>
+    </>
+  );
+}
+
+function HealthAccessibility({ state, set }) {
+  const emptyHealth = createEmptyProfileState().health;
+  const [value, setValue] = pS({ ...emptyHealth, ...(state.health || {}) });
+  const expanded = value.share === "Yes";
+
+  const save = () => set({ health: value, profileStatus: { ...state.profileStatus, health: true }, step: "goals" });
+  const skip = () =>
+    set({
+      health: { ...emptyHealth, share: value.share || "Prefer not to say", partnerPreference: value.partnerPreference },
+      profileStatus: { ...state.profileStatus, health: true },
+      step: "goals",
+    });
+
+  const Group = ({ label, options, keyName, multi }) => {
+    const list = Array.isArray(value[keyName]) ? value[keyName] : [];
+
+    return (
+      <div style={{ marginBottom: 26 }}>
+        <div className="label">{label}</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {options.map((option) => {
+            const selected = multi ? list.includes(option) : value[keyName] === option;
+
+            return (
+              <button
+                key={option}
+                className={`option${selected ? " selected" : ""}`}
+                onClick={() => {
+                  if (multi) {
+                    setValue({
+                      ...value,
+                      [keyName]: selected ? list.filter((entry) => entry !== option) : [...list, option],
+                    });
+                  } else {
+                    setValue({ ...value, [keyName]: option });
+                  }
+                }}
+                style={{ width: "auto", padding: "10px 16px" }}
+              >
+                {option}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <>
+      <AppHeader
+        back={() => set({ step: "profile-hub" })}
+        eyebrow="Profile - 4 of 7"
+        title="Health & Accessibility"
+        right={
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="btn btn-ghost btn-sm" onClick={skip}>Skip optional</button>
+            <button className="btn btn-primary btn-sm" onClick={save}>Save and continue</button>
+          </div>
+        }
+      />
+      <div style={{ padding: "32px", maxWidth: 820 }}>
+        <p style={{ marginBottom: 28, color: "var(--muted)" }}>
+          This section is optional and privacy-controlled. Share only what you want a potential partner to understand.
+        </p>
+
+        <Group
+          label="Do you have any health conditions or accessibility needs you'd like to share?"
+          keyName="share"
+          options={["No", "Yes", "Prefer not to say"]}
+        />
+
+        {expanded ? (
+          <>
+            <Group
+              label="Type (optional)"
+              keyName="types"
+              multi
+              options={[
+                "Physical condition",
+                "Sensory (hearing/vision)",
+                "Neurodivergent (e.g., ADHD, autism)",
+                "Mental health condition",
+                "Chronic illness",
+                "Prefer not to categorize",
+              ]}
+            />
+
+            <div style={{ marginBottom: 26 }}>
+              <div className="label">Would you like to share more details? (optional)</div>
+              <textarea
+                className="input"
+                value={value.description}
+                onChange={(event) => setValue({ ...value, description: event.target.value })}
+                placeholder="Anything you'd like a potential partner to understand..."
+                style={{ minHeight: 120, resize: "vertical", paddingTop: 14 }}
+              />
+            </div>
+
+            <Group
+              label="How does this affect your daily life? (optional)"
+              keyName="impact"
+              options={["Does not affect daily life", "Mild impact", "Moderate impact", "Significant impact", "Prefer not to say"]}
+            />
+
+            <Group
+              label="Any support or accommodations needed? (optional)"
+              keyName="support"
+              multi
+              options={["Wheelchair accessibility", "Flexible routine", "Medical care considerations", "None", "Prefer not to say"]}
+            />
+
+            <Group label="Who can see this information?" keyName="visibility" options={["Only me", "Only matches", "Visible on profile"]} />
+          </>
+        ) : null}
+
+        <Group
+          label="Are you open to matching with someone who has health conditions or accessibility needs?"
+          keyName="partnerPreference"
+          options={["Yes", "Depends on situation", "Prefer not to say"]}
+        />
       </div>
     </>
   );
 }
 
 function Goals({ state, set }) {
-  const [value, setValue] = pS(state.goals);
-  const save = () => set({ goals: value, step: "dealbreakers" });
+  const emptyGoals = createEmptyProfileState().goals;
+  const [value, setValue] = pS({ ...emptyGoals, ...(state.goals || {}) });
+  const save = () => set({ goals: value, profileStatus: { ...state.profileStatus, goals: true }, step: "dealbreakers" });
+  const isGroom = state.pov === "brother";
+  const isCurrentlyMarried = state.biodata.marital === "Married";
+  const malePolygamyOptions = [
+    ...(!isCurrentlyMarried ? ["Prefer monogamous marriage only"] : []),
+    "Open to polygamous marriage",
+    ...(isCurrentlyMarried ? ["Currently in a monogamous marriage", "Currently in a polygamous marriage"] : []),
+    "Unsure / depends on circumstances",
+    "Prefer not to say",
+  ];
 
   const Group = ({ label, options, keyName, multi }) => (
     <div style={{ marginBottom: 26 }}>
@@ -1524,12 +2868,25 @@ function Goals({ state, set }) {
       </div>
     </div>
   );
+  const updateText = (keyName) => (event) => setValue({ ...value, [keyName]: event.target.value });
+  const updateNumber = (keyName) => (event) => setValue({ ...value, [keyName]: event.target.value.replace(/\D/g, "") });
+  const CheckboxField = ({ label, keyName }) => (
+    <label style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "10px 0", cursor: "pointer" }}>
+      <input
+        type="checkbox"
+        checked={!!value[keyName]}
+        onChange={(event) => setValue({ ...value, [keyName]: event.target.checked })}
+        style={{ accentColor: "var(--teal)", marginTop: 2 }}
+      />
+      <span style={{ fontSize: 14, color: "var(--ink-2)" }}>{label}</span>
+    </label>
+  );
 
   return (
     <>
       <AppHeader
         back={() => set({ step: "profile-hub" })}
-        eyebrow="Profile - 3 of 5"
+        eyebrow="Profile - 5 of 7"
         title="Goals & marriage preferences"
         right={<button className="btn btn-primary btn-sm" onClick={save}>Save and continue</button>}
       />
@@ -1537,7 +2894,86 @@ function Goals({ state, set }) {
         <Group label="Open to marrying" keyName="marryOpen" multi options={["Never married", "Divorced", "Annulled", "Widowed"]} />
         <Group label="Children" keyName="children" options={["Want, inshaAllah", "Open either way", "Do not want", "Already a parent"]} />
         <Group label="Timeline" keyName="timeline" options={["Ready now", "6-12 months", "1-2 years", "2+ years"]} />
-        <Group label="Open to relocate" keyName="relocate" options={["Within India", "Internationally", "Prefer not to", "Spouse-led"]} />
+        <Group label="Open to relocate" keyName="relocate" options={["Within India", "Internationally", "Prefer not to relocate", "Spouse-led"]} />
+        {isGroom ? (
+          <Group label="Views on polygamy" keyName="polygamyView" options={malePolygamyOptions} />
+        ) : (
+          <Group
+            label="Preference for partner's marital structure"
+            keyName="partnerMaritalStructure"
+            options={["Only monogamous marriage", "Open to partner having/considering multiple spouses", "Prefer not to say"]}
+          />
+        )}
+
+        <div style={{ marginBottom: 26 }}>
+          <div className="label">Family Background</div>
+          <textarea
+            className="input"
+            value={value.familyBackground}
+            onChange={updateText("familyBackground")}
+            placeholder="Share family background, values, languages, and anything important for compatibility..."
+            style={{ minHeight: 120, resize: "vertical", paddingTop: 14 }}
+          />
+        </div>
+
+        <div className="resp-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 26 }}>
+          <div>
+            <div className="label">Preferred Age Min</div>
+            <input
+              className="input"
+              type="number"
+              inputMode="numeric"
+              min="18"
+              max="100"
+              value={value.preferredAgeMin}
+              onChange={updateNumber("preferredAgeMin")}
+              placeholder="e.g. 24"
+            />
+          </div>
+          <div>
+            <div className="label">Preferred Age Max</div>
+            <input
+              className="input"
+              type="number"
+              inputMode="numeric"
+              min="18"
+              max="100"
+              value={value.preferredAgeMax}
+              onChange={updateNumber("preferredAgeMax")}
+              placeholder="e.g. 32"
+            />
+          </div>
+        </div>
+
+        <div style={{ marginBottom: 26 }}>
+          <div className="label">Preferred Location</div>
+          <ThemedSelect
+            value={value.preferredLocation}
+            onChange={(preferredLocation) => setValue({ ...value, preferredLocation })}
+            options={PREFERRED_LOCATION_OPTIONS}
+            placeholder="Select country or region"
+            searchable
+          />
+        </div>
+
+        <div className="card" style={{ padding: 16, marginBottom: 26, background: "var(--cream)" }}>
+          <div className="label">Profile sharing consent</div>
+          <CheckboxField label="Consent to share your profile without photo" keyName="consentShareProfileWithoutPhoto" />
+          <CheckboxField label="Consent to share your photo" keyName="consentSharePhoto" />
+          <CheckboxField label="Photo visibility" keyName="photoVisibility" />
+          <CheckboxField label="Are you a HLC Member?" keyName="hlcMember" />
+        </div>
+
+        <div style={{ marginBottom: 26 }}>
+          <div className="label">Anything you&apos;d like to clarify about your preference?</div>
+          <textarea
+            className="input"
+            value={value.preferenceClarification}
+            onChange={(event) => setValue({ ...value, preferenceClarification: event.target.value })}
+            placeholder="Anything you'd like to clarify about your preference..."
+            style={{ minHeight: 120, resize: "vertical", paddingTop: 14 }}
+          />
+        </div>
       </div>
     </>
   );
@@ -1545,29 +2981,50 @@ function Goals({ state, set }) {
 
 function DealBreakers({ state, set }) {
   const [list, setList] = pS(state.dealbreakers);
-  const all = [
-    "Must pray 5x daily",
-    "Must not smoke",
-    "Must not drink",
+  const must = [
+    "Pray 5x daily",
     "Monogamy only",
-    "Must be willing to relocate",
-    "Must be Sunni Hanafi",
-    "Must wear hijab",
-    "Must keep beard",
-    "No previous marriage",
-    "Must want children",
-    "Must accept my children",
+    "Willing to relocate",
+    "Same Madhab",
+    state.pov === "brother" ? "Wear hijab" : "Keep beard",
+    "Riba Free",
+    "Dowry Free",
+    "Older than me",
+    "Working/earning",
+    "Educated",
+    "Want children",
+    "Accept my children",
   ];
+  const mustNot = ["Smoke", "Drink", "Previous marriage"];
   const toggle = (option) => setList(list.includes(option) ? list.filter((entry) => entry !== option) : [...list, option]);
   const pool = Math.max(40, 600 - list.length * 60);
+  const OptionGroup = ({ title, options }) => (
+    <div className="card" style={{ padding: 16 }}>
+      <div className="eyebrow" style={{ marginBottom: 10 }}>
+        {title}
+      </div>
+      <div style={{ display: "grid", gap: 8 }}>
+        {options.map((option) => {
+          const on = list.includes(option);
+
+          return (
+            <button key={option} className={`option${on ? " selected" : ""}`} onClick={() => toggle(option)}>
+              {option}
+              <span className="check" />
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 
   return (
     <>
       <AppHeader
         back={() => set({ step: "profile-hub" })}
-        eyebrow="Profile - 4 of 5"
+        eyebrow="Profile - 6 of 7"
         title="Deal breakers"
-        right={<button className="btn btn-primary btn-sm" onClick={() => set({ dealbreakers: list, step: "photos" })}>Save and continue</button>}
+        right={<button className="btn btn-primary btn-sm" onClick={() => set({ dealbreakers: list, profileStatus: { ...state.profileStatus, dealbreakers: true }, step: "photos" })}>Save and continue</button>}
       />
       <div style={{ padding: "32px", maxWidth: 760 }}>
         <div className="card" style={{ padding: 18, background: "var(--cream-2)", marginBottom: 22, display: "flex", gap: 12, alignItems: "flex-start" }}>
@@ -1577,17 +3034,9 @@ function DealBreakers({ state, set }) {
           </div>
         </div>
 
-        <div style={{ display: "grid", gap: 8 }}>
-          {all.map((option) => {
-            const on = list.includes(option);
-
-            return (
-              <button key={option} className={`option${on ? " selected" : ""}`} onClick={() => toggle(option)}>
-                {option}
-                <span className="check" />
-              </button>
-            );
-          })}
+        <div className="resp-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+          <OptionGroup title="Must be" options={must} />
+          <OptionGroup title="Must not" options={mustNot} />
         </div>
 
         <div
@@ -1630,14 +3079,23 @@ function Photos({ state, set }) {
     <>
       <AppHeader
         back={() => set({ step: "profile-hub" })}
-        eyebrow="Profile - 5 of 5"
+        eyebrow="Profile - 7 of 7"
         title="Your photos"
-        right={<button className="btn btn-primary btn-sm" onClick={() => set({ photos, step: "profile-hub" })}>Save and finish</button>}
+        right={
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="btn btn-ghost btn-sm" onClick={() => set({ photos, step: "profile-preview" })}>
+              Preview
+            </button>
+            <button className="btn btn-primary btn-sm" onClick={() => set({ photos, profileStatus: { ...state.profileStatus, photos: true }, step: "profile-hub" })}>
+              Save and finish
+            </button>
+          </div>
+        }
       />
       <div style={{ padding: "32px", maxWidth: 880 }}>
         <p style={{ marginBottom: 22, color: "var(--muted)", maxWidth: 600 }}>
           {state.pov === "sister"
-            ? "You see your photos clearly. They appear blurred to male users until 7 days of active conversation + mutual reveal."
+            ? "You see your photos clearly. They appear blurred to male users unless mutual reveal."
             : "Your photos are visible to potential matches. Sisters' photos appear blurred to you by default."}
         </p>
 
@@ -1685,7 +3143,7 @@ function Photos({ state, set }) {
             Every photo carries an invisible viewer-specific watermark. Screenshotting and re-sharing can be traced back to the viewer.
             {state.pov === "sister" ? (
               <>
-                {" "}Photos are <strong>blurred to men</strong> until 7-day active chat and mutual reveal.
+                {" "}Photos are <strong>blurred to men</strong> unless mutual reveal.
               </>
             ) : null}
           </div>
@@ -1693,6 +3151,77 @@ function Photos({ state, set }) {
 
         <div style={{ marginTop: 12, fontSize: 13, color: "var(--muted)" }}>
           {filled} of {photos.length} added
+        </div>
+      </div>
+    </>
+  );
+}
+
+function OwnProfilePreview({ state, set }) {
+  const previewName = state.pov === "sister" ? "Bride profile" : "Groom profile";
+  const age = calculateAge(state.biodata.dob);
+  const location = [state.biodata.city, state.biodata.country].filter(Boolean).join(", ") || "Location not added";
+  const visiblePhotos = state.photos.filter(Boolean).length;
+
+  return (
+    <>
+      <AppHeader
+        back={() => set({ step: "photos" })}
+        eyebrow="Preview"
+        title="How your profile appears"
+        right={<button className="btn btn-primary btn-sm" onClick={() => set({ step: "photos" })}>Back to photos</button>}
+      />
+      <div style={{ padding: "32px", maxWidth: 980, margin: "0 auto" }}>
+        <div className="resp-2" style={{ display: "grid", gridTemplateColumns: "1fr 1.25fr", gap: 28, alignItems: "start" }}>
+          <div>
+            <PhotoSlot
+              name={previewName}
+              aspect="4 / 5"
+              blurred={state.pov === "sister"}
+              label={state.pov === "sister" ? "blurred unless mutual reveal" : `${visiblePhotos} photo${visiblePhotos === 1 ? "" : "s"}`}
+            />
+            <div style={{ marginTop: 12, padding: 12, background: "var(--cream-2)", borderRadius: "var(--r)", fontSize: 13, color: "var(--ink-2)" }}>
+              {state.pov === "sister"
+                ? "Photos are blurred to men unless mutual reveal."
+                : "Your photos are visible to potential matches."}
+            </div>
+          </div>
+
+          <div>
+            <div className="eyebrow">Profile preview</div>
+            <h2 className="serif" style={{ fontSize: 40, marginTop: 8, letterSpacing: "-0.02em" }}>
+              {previewName}
+              {age ? <em style={{ color: "var(--muted)" }}> - {age}</em> : null}
+            </h2>
+            <div style={{ marginTop: 6, color: "var(--muted)", fontSize: 14 }}>
+              <I.pin size={13} /> {location}
+            </div>
+
+            <Section title="Biodata">
+              <div className="resp-3" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+                <Stat label="Marital" value={state.biodata.marital || "Not added"} />
+                <Stat label="Education" value={state.biodata.education || "Not added"} />
+                <Stat label="Profession" value={state.biodata.profession || "Not added"} />
+              </div>
+            </Section>
+
+            <Section title="Deen">
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                <Tag label="Prayer" value={state.islamic.prayer || "Not added"} />
+                <Tag label="Madhab" value={state.islamic.madhab || "Not added"} />
+                <Tag label="Fasting" value={state.islamic.fasting || "Not added"} />
+                <Tag label={state.pov === "sister" ? "Hijab" : "Beard"} value={state.islamic.hijab || "Not added"} />
+              </div>
+            </Section>
+
+            <Section title="Goals & timeline">
+              <div className="resp-3" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+                <Stat label="Children" value={state.goals.children || "Not added"} />
+                <Stat label="Ready" value={state.goals.timeline || "Not added"} />
+                <Stat label="Relocate" value={state.goals.relocate || "Not added"} />
+              </div>
+            </Section>
+          </div>
         </div>
       </div>
     </>
@@ -1800,7 +3329,11 @@ function PersonalityQ({ state, set }) {
 
       if (next >= QUESTIONS.length) {
         const result = computeMBTI(answers);
-        set({ personality: { ...state.personality, answers, qIndex: next, ...result }, step: "personality-result" });
+        set({
+          personality: { ...state.personality, answers, qIndex: next, ...result },
+          profileStatus: { ...state.profileStatus, personality: true },
+          step: "personality-result",
+        });
       } else {
         set({ personality: { ...state.personality, answers, qIndex: next } });
       }
@@ -2737,10 +4270,11 @@ const Talkable = ({ label, value, tone }) => (
   </div>
 );
 
-const PRE_AUTH = ["landing", "signup", "otp", "kyc", "intent", "wali"];
+const PRE_AUTH = ["landing", "signup", "otp", "kyc", "kyc-upload", "intent", "wali"];
 
 export default function HalalInteractionsApp() {
   const [rawState, set] = useStore();
+  const [kycUploadDrafts, setKycUploadDrafts] = oS({});
   const state = applyPov(rawState);
   const completion = computeCompletion(state);
   const isAuth = !PRE_AUTH.includes(state.step);
@@ -2755,6 +4289,8 @@ export default function HalalInteractionsApp() {
         return <Otp state={state} set={set} />;
       case "kyc":
         return <Kyc set={set} />;
+      case "kyc-upload":
+        return <KycUpload state={state} set={set} kycUploadDrafts={kycUploadDrafts} setKycUploadDrafts={setKycUploadDrafts} />;
       case "intent":
         return <Intent state={state} set={set} />;
       case "wali":
@@ -2765,12 +4301,18 @@ export default function HalalInteractionsApp() {
         return <Biodata state={state} set={set} />;
       case "islamic":
         return <IslamicProfile state={state} set={set} />;
+      case "lifestyle":
+        return <LifestyleHabits state={state} set={set} />;
+      case "health":
+        return <HealthAccessibility state={state} set={set} />;
       case "goals":
         return <Goals state={state} set={set} />;
       case "dealbreakers":
         return <DealBreakers state={state} set={set} />;
       case "photos":
         return <Photos state={state} set={set} />;
+      case "profile-preview":
+        return <OwnProfilePreview state={state} set={set} />;
       case "personality-intro":
         return <PersonalityIntro state={state} set={set} />;
       case "personality-q":

@@ -1,5 +1,17 @@
 # Progress Log
 
+## 2026-05-03
+- Worked on: Basic biodata form refinements and themed picker controls.
+- Changed: Replaced native biodata dropdowns and the DOB browser date picker with themed in-app controls, including searchable single-select and multi-select dropdown behavior.
+- Changed: Added auto-calculated read-only age next to DOB, phone-country-derived read-only country, searchable country-specific city selection, gender-specific marital status options, intuitive height entry, numeric-only weight and income amount handling, education specialization reveal, currency dropdown, mother tongue single-select, and languages spoken multi-select.
+- Changed: Removed Community / madhab from the Basic biodata page.
+- Changed: Replaced the remaining native dropdowns in the Wali relationship and preferred location fields with the same themed dropdown pattern.
+- Changed: Removed the Personality card from the My Profile section while keeping Personality available from the main navigation.
+- Changed: Enabled a demo signup bypass that hides the landing Sign in button, skips OTP/Cognito on the phone step, and defaults the new demo user's country to India.
+- Verified: `npm run lint` completed with no ESLint warnings or errors.
+- Verified: `npm run build` completed successfully.
+- Note: Local dev server startup was not needed because port `6001` was already occupied by the user's running server.
+
 ## 2026-05-02
 - Worked on: Essential AWS dev foundation and local dependency setup for Halal Interactions.
 - Changed: Added Terraform resources for private S3 media storage, Cognito phone-auth foundation, Twilio Verify secret placeholder, ECR repositories, ECS cluster shell, CloudWatch log groups, GitHub Actions OIDC deploy role, and remote-state bootstrap resources.
