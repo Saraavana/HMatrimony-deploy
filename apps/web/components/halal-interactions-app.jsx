@@ -751,6 +751,9 @@ function isNavItemActive(state, item) {
 }
 
 function Sidebar({ state, set, completion }) {
+  const profileName = state.profileName || (state.pov === "sister" ? "Sister" : "Brother");
+  const profileRole = state.pov === "sister" ? "Female user" : "Male user";
+
   return (
     <aside
       className="mehr-side"
@@ -830,11 +833,11 @@ function Sidebar({ state, set, completion }) {
 
       <div style={{ marginTop: "auto", padding: "12px", borderTop: "1px solid var(--line)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <Avatar name={state.pov === "sister" ? "Aisha" : "Omar"} size={32} tone="sand" />
+          <Avatar name={profileName} size={32} tone="sand" />
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: 13, fontWeight: 500 }}>{state.pov === "sister" ? "Aisha" : "Omar"}</div>
+            <div style={{ fontSize: 13, fontWeight: 500 }}>{profileName}</div>
             <div style={{ fontSize: 11, color: "var(--muted)" }}>
-              {state.pov === "sister" ? "Female user" : "Male user"} · {state.biodata.city}
+              {profileRole}{state.biodata.city ? ` · ${state.biodata.city}` : ""}
             </div>
           </div>
           <button
@@ -1828,12 +1831,17 @@ function Otp({ state, set }) {
         },
       };
 
+      await syncUserToAppSync(nextState);
+      let restoredState = { ...nextState, step: "kyc" };
+      try {
+        restoredState = await restoreOnboardingFromAppSync(nextState, { routeToNextStep: true });
+      } catch (restoreError) {
+        console.warn("AppSync onboarding restore failed", restoreError);
+      }
       set({
+        ...restoredState,
         auth: nextState.auth,
-        step: "kyc",
       });
-
-      syncToAppSync("user", () => syncUserToAppSync(nextState));
     } catch (requestError) {
       setError(requestError.message || "Could not verify OTP. Please try again.");
       setCode(["", "", "", "", "", ""]);
@@ -3651,7 +3659,19 @@ const TYPES = {
 const COGNITO_REGION = process.env.NEXT_PUBLIC_AWS_REGION || "ap-south-1";
 const COGNITO_CLIENT_ID = process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID || "";
 const COGNITO_ENDPOINT = `https://cognito-idp.${COGNITO_REGION}.amazonaws.com/`;
-const APPSYNC_GRAPHQL_ENDPOINT = process.env.NEXT_PUBLIC_APPSYNC_GRAPHQL_ENDPOINT || "";
+const DEV_APPSYNC_GRAPHQL_ENDPOINT = "https://ookmovuhongm7hfjpcnosetbr4.appsync-api.ap-south-1.amazonaws.com/graphql";
+
+function getAppSyncGraphqlEndpoint() {
+  if (process.env.NEXT_PUBLIC_APPSYNC_GRAPHQL_ENDPOINT) {
+    return process.env.NEXT_PUBLIC_APPSYNC_GRAPHQL_ENDPOINT;
+  }
+
+  if (typeof window !== "undefined" && window.location.hostname === "dev.halalinteractions.com") {
+    return DEV_APPSYNC_GRAPHQL_ENDPOINT;
+  }
+
+  return "";
+}
 
 function normalizePhoneNumber(countryCode, phone) {
   const digits = phone.replace(/\D/g, "");
@@ -3744,12 +3764,13 @@ function getAppSyncAuthToken(auth) {
 
 async function appSyncRequest(query, variables, auth) {
   const token = getAppSyncAuthToken(auth);
+  const endpoint = getAppSyncGraphqlEndpoint();
 
-  if (!APPSYNC_GRAPHQL_ENDPOINT || !token) {
+  if (!endpoint || !token) {
     return null;
   }
 
-  const response = await fetch(APPSYNC_GRAPHQL_ENDPOINT, {
+  const response = await fetch(endpoint, {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -3818,7 +3839,11 @@ async function fetchProfileWorkspaceFromAppSync(state) {
     `query GetProfileWorkspace {
       getProfileWorkspace {
         profile {
+          profileType
           displayName
+          dateOfBirth
+          city
+          country
         }
         completion {
           biodata
@@ -3829,6 +3854,119 @@ async function fetchProfileWorkspaceFromAppSync(state) {
           dealbreakers
           photos
           personality
+        }
+        biodata {
+          dateOfBirth
+          maritalStatus
+          country
+          city
+          heightUnit
+          heightCm
+          heightFeet
+          heightInches
+          weightKg
+          education
+          specialization
+          profession
+          incomeAmount
+          incomeCurrency
+          motherTongue
+          languagesSpoken
+        }
+        islamicPractice {
+          prayer
+          fasting
+          madhab
+          hijabOrBeard
+          pilgrimage
+          financialPractice
+        }
+        lifestyle {
+          smoking
+          alcohol
+          activityLevel
+          diet
+          fitnessSports
+          creativeInterests
+          intellectualInterests
+          socialLeisure
+          weekendStyle
+        }
+        health {
+          shareHealth
+          healthTypes
+          description
+          dailyImpact
+          supportNeeds
+          visibility
+          partnerPreference
+        }
+        goals {
+          openToMarrying
+          childrenPreference
+          timeline
+          relocationPreference
+          polygamyView
+          partnerMaritalStructure
+          familyBackground
+          preferredAgeMin
+          preferredAgeMax
+          preferredLocation
+          consentShareProfileWithoutPhoto
+          consentSharePhoto
+          photoVisibility
+          hlcMember
+          preferenceClarification
+        }
+        dealbreakers {
+          category
+          code
+        }
+        photos {
+          slotNumber
+          status
+        }
+        personality {
+          personalityType
+          scores
+          answers
+        }
+      }
+    }`,
+    {},
+    state.auth,
+  );
+}
+
+async function fetchOnboardingSnapshotFromAppSync(state) {
+  return appSyncRequest(
+    `query GetOnboardingSnapshot {
+      getOnboardingSnapshot {
+        user {
+          phoneE164
+          phoneCountry
+          isPhoneVerified
+        }
+        profile {
+          profileType
+          displayName
+          dateOfBirth
+          city
+          country
+        }
+        latestIdentityVerification {
+          documentType
+          status
+          submittedAt
+        }
+        marriageIntent {
+          answer
+        }
+        latestWaliInvite {
+          waliName
+          waliPhoneE164
+          relation
+          status
         }
       }
     }`,
@@ -3984,6 +4122,8 @@ const DEALBREAKER_CODE_MAP = {
   "Previous marriage": { category: "must_not", code: "previous_marriage" },
 };
 
+const DEALBREAKER_LABEL_BY_CODE = Object.fromEntries(Object.entries(DEALBREAKER_CODE_MAP).map(([label, value]) => [`${value.category}:${value.code}`, label]));
+
 async function syncDealbreakersToAppSync(state, dealbreakers) {
   return appSyncRequest(
     `mutation ReplaceProfileDealbreakers($input: ReplaceProfileDealbreakersInput!) {
@@ -4040,6 +4180,12 @@ async function syncMarriageIntentToAppSync(state, intent) {
   );
 }
 
+const MARRIAGE_INTENT_LABEL_BY_VALUE = {
+  yes_6_12_months: "Yes - within 6-12 months",
+  yes_1_2_years: "Yes - within 1-2 years",
+  exploring_prayerfully: "Exploring, prayerfully",
+};
+
 async function syncWaliInviteToAppSync(state, wali) {
   const relationMap = {
     Father: "father",
@@ -4067,6 +4213,254 @@ async function syncWaliInviteToAppSync(state, wali) {
     },
     state.auth,
   );
+}
+
+const WALI_RELATION_LABEL_BY_VALUE = {
+  father: "Father",
+  brother: "Brother",
+  uncle: "Uncle",
+  grandfather: "Grandfather",
+  digital_wali_scholar: "Digital wali (scholar)",
+  other: "Father",
+};
+
+function listValue(value) {
+  if (Array.isArray(value)) {
+    return value.filter(Boolean);
+  }
+
+  if (value?.stringValues) {
+    return value.stringValues.filter(Boolean);
+  }
+
+  if (value?.arrayValues) {
+    return value.arrayValues.map((entry) => entry.stringValue || entry.longValue || entry.doubleValue).filter(Boolean);
+  }
+
+  return [];
+}
+
+function jsonValue(value, fallback) {
+  if (!value) {
+    return fallback;
+  }
+
+  if (typeof value === "string") {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return fallback;
+    }
+  }
+
+  return value;
+}
+
+function hydrateProfileWorkspaceState(baseState, workspace) {
+  if (!workspace) {
+    return baseState;
+  }
+
+  const profile = workspace.profile || {};
+  const biodataRow = workspace.biodata || {};
+  const biodata = normalizeBiodata({
+    ...baseState.biodata,
+    dob: biodataRow.dateOfBirth || profile.dateOfBirth || baseState.biodata.dob,
+    marital: biodataRow.maritalStatus || baseState.biodata.marital,
+    country: biodataRow.country || profile.country || baseState.biodata.country,
+    city: biodataRow.city || profile.city || baseState.biodata.city,
+    heightUnit: biodataRow.heightUnit || baseState.biodata.heightUnit,
+    heightCm: biodataRow.heightCm ? String(biodataRow.heightCm) : baseState.biodata.heightCm,
+    heightFeet: biodataRow.heightFeet ? String(biodataRow.heightFeet) : baseState.biodata.heightFeet,
+    heightInches: biodataRow.heightInches ? String(biodataRow.heightInches) : baseState.biodata.heightInches,
+    weight: biodataRow.weightKg ? String(biodataRow.weightKg) : baseState.biodata.weight,
+    education: biodataRow.education || baseState.biodata.education,
+    specialization: biodataRow.specialization || baseState.biodata.specialization,
+    profession: biodataRow.profession || baseState.biodata.profession,
+    incomeAmount: biodataRow.incomeAmount ? String(biodataRow.incomeAmount) : baseState.biodata.incomeAmount,
+    incomeCurrency: biodataRow.incomeCurrency || baseState.biodata.incomeCurrency,
+    mother: biodataRow.motherTongue || baseState.biodata.mother,
+    languages: listValue(biodataRow.languagesSpoken).length ? listValue(biodataRow.languagesSpoken) : baseState.biodata.languages,
+  });
+
+  const islamicRow = workspace.islamicPractice || {};
+  const lifestyleRow = workspace.lifestyle || {};
+  const healthRow = workspace.health || {};
+  const goalsRow = workspace.goals || {};
+  const personalityRow = workspace.personality || {};
+
+  return {
+    ...baseState,
+    pov: profile.profileType === "groom" ? "brother" : profile.profileType === "bride" ? "sister" : baseState.pov,
+    profileName: profile.displayName || baseState.profileName,
+    profileStatus: {
+      ...baseState.profileStatus,
+      ...(workspace.completion || {}),
+    },
+    biodata: {
+      ...biodata,
+      height: formatHeightValue(biodata),
+      income: formatIncomeValue(biodata),
+    },
+    islamic: workspace.islamicPractice
+      ? {
+          ...baseState.islamic,
+          prayer: islamicRow.prayer || "",
+          fasting: islamicRow.fasting || "",
+          madhab: islamicRow.madhab || "",
+          hijab: islamicRow.hijabOrBeard || "",
+          pilgrimage: islamicRow.pilgrimage || "",
+          finance: islamicRow.financialPractice || "",
+        }
+      : baseState.islamic,
+    lifestyle: workspace.lifestyle
+      ? {
+          ...baseState.lifestyle,
+          smoking: lifestyleRow.smoking || "",
+          alcohol: lifestyleRow.alcohol || "",
+          activity: lifestyleRow.activityLevel || "",
+          diet: lifestyleRow.diet || "",
+          fitnessSports: listValue(lifestyleRow.fitnessSports),
+          creative: listValue(lifestyleRow.creativeInterests),
+          intellectual: listValue(lifestyleRow.intellectualInterests),
+          socialLeisure: listValue(lifestyleRow.socialLeisure),
+          weekendStyle: lifestyleRow.weekendStyle || "",
+        }
+      : baseState.lifestyle,
+    health: workspace.health
+      ? {
+          ...baseState.health,
+          share: healthRow.shareHealth || "",
+          types: listValue(healthRow.healthTypes),
+          description: healthRow.description || "",
+          impact: healthRow.dailyImpact || "",
+          support: listValue(healthRow.supportNeeds),
+          visibility: healthRow.visibility || "",
+          partnerPreference: healthRow.partnerPreference || "",
+        }
+      : baseState.health,
+    goals: workspace.goals
+      ? {
+          ...baseState.goals,
+          marryOpen: listValue(goalsRow.openToMarrying),
+          children: goalsRow.childrenPreference || "",
+          timeline: goalsRow.timeline || "",
+          relocate: goalsRow.relocationPreference || "",
+          polygamyView: goalsRow.polygamyView || "",
+          partnerMaritalStructure: goalsRow.partnerMaritalStructure || "",
+          familyBackground: goalsRow.familyBackground || "",
+          preferredAgeMin: goalsRow.preferredAgeMin ? String(goalsRow.preferredAgeMin) : "",
+          preferredAgeMax: goalsRow.preferredAgeMax ? String(goalsRow.preferredAgeMax) : "",
+          preferredLocation: goalsRow.preferredLocation || "",
+          consentShareProfileWithoutPhoto: !!goalsRow.consentShareProfileWithoutPhoto,
+          consentSharePhoto: !!goalsRow.consentSharePhoto,
+          photoVisibility: !!goalsRow.photoVisibility,
+          hlcMember: !!goalsRow.hlcMember,
+          preferenceClarification: goalsRow.preferenceClarification || "",
+        }
+      : baseState.goals,
+    dealbreakers: (workspace.dealbreakers || [])
+      .map((entry) => DEALBREAKER_LABEL_BY_CODE[`${entry.category}:${entry.code}`])
+      .filter(Boolean),
+    photos: workspace.photos?.length ? [1, 2, 3].map((slot) => workspace.photos.some((photo) => Number(photo.slotNumber) === slot)) : baseState.photos,
+    personality: workspace.personality
+      ? {
+          ...baseState.personality,
+          type: personalityRow.personalityType || null,
+          scores: jsonValue(personalityRow.scores, null),
+          answers: jsonValue(personalityRow.answers, {}),
+        }
+      : baseState.personality,
+  };
+}
+
+function hydrateOnboardingSnapshotState(baseState, snapshot) {
+  if (!snapshot) {
+    return baseState;
+  }
+
+  const profile = snapshot.profile || {};
+  const identity = snapshot.latestIdentityVerification;
+  const wali = snapshot.latestWaliInvite;
+  const nextBiodata = normalizeBiodata({
+    ...baseState.biodata,
+    dob: profile.dateOfBirth || baseState.biodata.dob,
+    city: profile.city || baseState.biodata.city,
+    country: profile.country || baseState.biodata.country,
+  });
+
+  return {
+    ...baseState,
+    pov: profile.profileType === "groom" ? "brother" : profile.profileType === "bride" ? "sister" : baseState.pov,
+    profileName: profile.displayName || baseState.profileName,
+    biodata: nextBiodata,
+    kycChosen: identity?.documentType || baseState.kycChosen,
+    kycUpload: identity
+      ? {
+          documentType: identity.documentType,
+          documentLabel: findKycDocument(identity.documentType)?.t || identity.documentType,
+          uploadedSlots: [],
+          uploadedFileNames: {},
+          status: identity.status,
+          submittedAt: identity.submittedAt,
+        }
+      : baseState.kycUpload,
+    intent: snapshot.marriageIntent
+      ? {
+          ...baseState.intent,
+          ready: MARRIAGE_INTENT_LABEL_BY_VALUE[snapshot.marriageIntent.answer] || baseState.intent.ready,
+        }
+      : baseState.intent,
+    wali: wali
+      ? {
+          ...baseState.wali,
+          invited: wali.status !== "draft",
+          name: wali.waliName || "",
+          phone: wali.waliPhoneE164 || "",
+          relation: WALI_RELATION_LABEL_BY_VALUE[wali.relation] || baseState.wali.relation,
+        }
+      : baseState.wali,
+  };
+}
+
+function nextOnboardingStep(snapshot, state) {
+  if (!snapshot?.latestIdentityVerification) {
+    return "kyc";
+  }
+
+  if (!snapshot?.marriageIntent) {
+    return "intent";
+  }
+
+  if (!snapshot?.latestWaliInvite) {
+    return "wali";
+  }
+
+  if (!state.profileName && !snapshot?.profile?.displayName) {
+    return "profile-name";
+  }
+
+  return "discovery";
+}
+
+async function restoreOnboardingFromAppSync(state, { routeToNextStep = false } = {}) {
+  const [snapshotData, workspaceData] = await Promise.all([
+    fetchOnboardingSnapshotFromAppSync(state),
+    fetchProfileWorkspaceFromAppSync(state),
+  ]);
+  const snapshot = snapshotData?.getOnboardingSnapshot;
+  const workspace = workspaceData?.getProfileWorkspace;
+  let nextState = hydrateOnboardingSnapshotState(state, snapshot);
+  nextState = hydrateProfileWorkspaceState(nextState, workspace);
+
+  if (routeToNextStep) {
+    nextState = {
+      ...nextState,
+      step: nextOnboardingStep(snapshot, nextState),
+    };
+  }
+
+  return nextState;
 }
 
 function PersonalityResult({ state, set }) {
@@ -4777,22 +5171,14 @@ export default function HalalInteractionsApp() {
     }
 
     workspaceLoadedRef.current = true;
-    fetchProfileWorkspaceFromAppSync(state)
-      .then((data) => {
-        const workspace = data?.getProfileWorkspace;
-        if (!workspace) return;
-        set({
-          profileName: workspace.profile?.displayName || state.profileName,
-          profileStatus: {
-            ...state.profileStatus,
-            ...(workspace.completion || {}),
-          },
-        });
+    restoreOnboardingFromAppSync(state)
+      .then((restoredState) => {
+        set(restoredState);
       })
       .catch((error) => {
-        console.warn("AppSync profile workspace fetch failed", error);
+        console.warn("AppSync onboarding restore failed", error);
       });
-  }, [state.auth, state.profileName, state.profileStatus, set]);
+  }, [state.auth, set]);
 
   const renderStep = () => {
     if (isAuth && !state.profileName) {

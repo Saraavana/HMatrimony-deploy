@@ -1,6 +1,13 @@
 # Progress Log
 
 ## 2026-05-10
+- Worked on: Existing-user onboarding resume after phone OTP.
+- Changed: OTP success now upserts the user, fetches onboarding/profile data from AppSync, hydrates saved local state, and routes to the first incomplete onboarding step: identity verification, marriage intent, wali invite, profile name, or home when onboarding is complete.
+- Changed: The home/sidebar profile identity now uses the saved backend display name and city instead of hardcoded demo names.
+- Changed: Profile workspace restore now fetches saved biodata, Islamic practice, lifestyle, health, goals, dealbreakers, photos, personality, and completion state from AppSync.
+- Changed: Added a `dev.halalinteractions.com` AppSync endpoint fallback so the dev build can save user/onboarding updates even if `NEXT_PUBLIC_APPSYNC_GRAPHQL_ENDPOINT` is missing during deployment.
+- Verified: `npm run lint` completed with no ESLint warnings or errors.
+- Verified: `npm run build` completed successfully.
 - Worked on: Detailed profile persistence for biodata, practice, lifestyle, health, goals, dealbreakers, photos, and personality.
 - Changed: Added `infra/database/002_profile_details.sql` with `profile_biodata`, `profile_islamic_practice`, `profile_lifestyle`, `profile_health`, `profile_goals`, `profile_dealbreakers`, `profile_photos`, and `profile_personality`.
 - Changed: Added `profile-data` and `media-data` Lambda container sources and Terraform/ECR/AppSync wiring alongside the existing `app-data` Lambda.

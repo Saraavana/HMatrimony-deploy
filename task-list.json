@@ -68,7 +68,7 @@
       ],
       "status": "blocked",
       "last_verified_at": null,
-      "notes": "File-level implementation is complete. Added profile detail tables, profile-data Lambda, media-data Lambda, AppSync resolvers/schema, mandatory profile-name step, and frontend saves for biodata, Islamic practice, lifestyle, health, goals, dealbreakers, and personality. Local fmt, Python syntax, lint, and build pass. Cloud verification is pending schema apply, Lambda image push, Terraform apply, and browser/API testing."
+            "notes": "File-level implementation is complete. Added profile detail tables, profile-data Lambda, media-data Lambda, AppSync resolvers/schema, mandatory profile-name step, frontend saves for profile sections, and existing-user AppSync restore after OTP. Restore now hydrates onboarding/profile data and routes to the first incomplete step before home. Local fmt, Python syntax, lint, and build pass. Cloud verification is pending schema apply, Lambda image push, Terraform apply, and browser/API testing."
     },
     {
       "id": "PROFILE-1",
