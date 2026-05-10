@@ -603,6 +603,7 @@ const PhotoSlot = ({ name = "", aspect = "3 / 4", blurred = false, label, style 
 const STORAGE_KEY = "mehr_state_v1";
 
 const createEmptyProfileState = () => ({
+  profileName: "",
   biodata: {
     dob: "",
     gender: "",
@@ -2190,14 +2191,14 @@ function Wali({ state, set }) {
   }, []);
 
   const goToBiodata = (wali) => {
-    set({ ...createEmptyProfileState(), wali, step: "biodata" });
+    set({ ...createEmptyProfileState(), wali, step: "profile-name" });
   };
 
   const sendInvite = () => {
     if (!valid) return;
     setNotice("Invite sent");
     const wali = { ...value, invited: true };
-    set({ ...createEmptyProfileState(), wali });
+    set({ ...createEmptyProfileState(), wali, step: "profile-name" });
     syncToAppSync("wali invite", () => syncWaliInviteToAppSync(state, wali));
 
     if (inviteTimer.current) {
@@ -2205,7 +2206,7 @@ function Wali({ state, set }) {
     }
 
     inviteTimer.current = window.setTimeout(() => {
-      set({ step: "biodata" });
+      set({ step: "profile-name" });
     }, 900);
   };
 
@@ -2300,6 +2301,43 @@ function Wali({ state, set }) {
           </span>
         </div>
       </div>
+    </AuthShell>
+  );
+}
+
+function ProfileName({ state, set }) {
+  const [name, setName] = oS(state.profileName || "");
+  const trimmed = name.trim();
+
+  const save = () => {
+    if (!trimmed) return;
+    set({ profileName: trimmed, step: "biodata" });
+    syncToAppSync("profile name", () => syncProfileToAppSync({ ...state, profileName: trimmed }, state.biodata, trimmed));
+  };
+
+  return (
+    <AuthShell
+      step={4}
+      total={4}
+      eyebrow="Profile identity"
+      title="What name should your profile use?"
+      sub="This is required before building your profile. You can use your real first name or a family-approved display name."
+    >
+      <div className="label">Profile name</div>
+      <input
+        className="input"
+        placeholder={state.pov === "sister" ? "e.g. Aisha" : "e.g. Omar"}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") save();
+        }}
+        style={{ marginBottom: 18 }}
+      />
+
+      <button className="btn btn-primary btn-lg" style={{ width: "100%" }} disabled={!trimmed} onClick={save}>
+        Continue to biodata <I.arrow size={16} />
+      </button>
     </AuthShell>
   );
 }
@@ -2513,6 +2551,7 @@ function Biodata({ state, set }) {
 
     set({ biodata: normalized, profileStatus: { ...state.profileStatus, biodata: true }, step: "islamic" });
     syncToAppSync("profile", () => syncProfileToAppSync(state, normalized));
+    syncToAppSync("profile biodata", () => syncProfileBiodataToAppSync(state, normalized));
   };
 
   return (
@@ -2653,7 +2692,10 @@ const Field = ({ label, children, wide }) => (
 
 function IslamicProfile({ state, set }) {
   const [value, setValue] = pS(state.islamic);
-  const save = () => set({ islamic: value, profileStatus: { ...state.profileStatus, islamic: true }, step: "lifestyle" });
+  const save = () => {
+    set({ islamic: value, profileStatus: { ...state.profileStatus, islamic: true }, step: "lifestyle" });
+    syncToAppSync("islamic practice", () => syncIslamicPracticeToAppSync(state, value));
+  };
 
   const Group = ({ label, options, keyName }) => (
     <div style={{ marginBottom: 26 }}>
@@ -2726,7 +2768,10 @@ function IslamicProfile({ state, set }) {
 function LifestyleHabits({ state, set }) {
   const emptyLifestyle = createEmptyProfileState().lifestyle;
   const [value, setValue] = pS({ ...emptyLifestyle, ...(state.lifestyle || {}) });
-  const save = () => set({ lifestyle: value, profileStatus: { ...state.profileStatus, lifestyle: true }, step: "health" });
+  const save = () => {
+    set({ lifestyle: value, profileStatus: { ...state.profileStatus, lifestyle: true }, step: "health" });
+    syncToAppSync("lifestyle", () => syncLifestyleToAppSync(state, value));
+  };
 
   const Group = ({ label, options, keyName, multi }) => {
     const list = Array.isArray(value[keyName]) ? value[keyName] : [];
@@ -2799,13 +2844,19 @@ function HealthAccessibility({ state, set }) {
   const [value, setValue] = pS({ ...emptyHealth, ...(state.health || {}) });
   const expanded = value.share === "Yes";
 
-  const save = () => set({ health: value, profileStatus: { ...state.profileStatus, health: true }, step: "goals" });
-  const skip = () =>
+  const save = () => {
+    set({ health: value, profileStatus: { ...state.profileStatus, health: true }, step: "goals" });
+    syncToAppSync("health", () => syncHealthToAppSync(state, value));
+  };
+  const skip = () => {
+    const skippedHealth = { ...emptyHealth, share: value.share || "Prefer not to say", partnerPreference: value.partnerPreference };
     set({
-      health: { ...emptyHealth, share: value.share || "Prefer not to say", partnerPreference: value.partnerPreference },
+      health: skippedHealth,
       profileStatus: { ...state.profileStatus, health: true },
       step: "goals",
     });
+    syncToAppSync("health", () => syncHealthToAppSync(state, skippedHealth));
+  };
 
   const Group = ({ label, options, keyName, multi }) => {
     const list = Array.isArray(value[keyName]) ? value[keyName] : [];
@@ -2923,7 +2974,10 @@ function HealthAccessibility({ state, set }) {
 function Goals({ state, set }) {
   const emptyGoals = createEmptyProfileState().goals;
   const [value, setValue] = pS({ ...emptyGoals, ...(state.goals || {}) });
-  const save = () => set({ goals: value, profileStatus: { ...state.profileStatus, goals: true }, step: "dealbreakers" });
+  const save = () => {
+    set({ goals: value, profileStatus: { ...state.profileStatus, goals: true }, step: "dealbreakers" });
+    syncToAppSync("goals", () => syncGoalsToAppSync(state, value));
+  };
   const isGroom = state.pov === "brother";
   const isCurrentlyMarried = state.biodata.marital === "Married";
   const malePolygamyOptions = [
@@ -3095,6 +3149,10 @@ function DealBreakers({ state, set }) {
   ];
   const mustNot = ["Smoke", "Drink", "Previous marriage"];
   const toggle = (option) => setList(list.includes(option) ? list.filter((entry) => entry !== option) : [...list, option]);
+  const save = () => {
+    set({ dealbreakers: list, profileStatus: { ...state.profileStatus, dealbreakers: true }, step: "photos" });
+    syncToAppSync("dealbreakers", () => syncDealbreakersToAppSync(state, list));
+  };
   const pool = Math.max(40, 600 - list.length * 60);
   const OptionGroup = ({ title, options }) => (
     <div className="card" style={{ padding: 16 }}>
@@ -3122,7 +3180,7 @@ function DealBreakers({ state, set }) {
         back={() => set({ step: "profile-hub" })}
         eyebrow="Profile - 6 of 7"
         title="Deal breakers"
-        right={<button className="btn btn-primary btn-sm" onClick={() => set({ dealbreakers: list, profileStatus: { ...state.profileStatus, dealbreakers: true }, step: "photos" })}>Save and continue</button>}
+        right={<button className="btn btn-primary btn-sm" onClick={save}>Save and continue</button>}
       />
       <div className="page-content" style={{ padding: "32px", maxWidth: 760 }}>
         <div className="card" style={{ padding: 18, background: "var(--cream-2)", marginBottom: 22, display: "flex", gap: 12, alignItems: "flex-start" }}>
@@ -3427,11 +3485,13 @@ function PersonalityQ({ state, set }) {
 
       if (next >= QUESTIONS.length) {
         const result = computeMBTI(answers);
+        const personality = { ...state.personality, answers, qIndex: next, ...result };
         set({
-          personality: { ...state.personality, answers, qIndex: next, ...result },
+          personality,
           profileStatus: { ...state.profileStatus, personality: true },
           step: "personality-result",
         });
+        syncToAppSync("personality", () => syncPersonalityToAppSync(state, personality));
       } else {
         set({ personality: { ...state.personality, answers, qIndex: next } });
       }
@@ -3732,7 +3792,7 @@ async function syncUserToAppSync(state) {
   );
 }
 
-async function syncProfileToAppSync(state, biodata) {
+async function syncProfileToAppSync(state, biodata = state.biodata, profileName = state.profileName) {
   return appSyncRequest(
     `mutation UpsertProfile($input: UpsertProfileInput!) {
       upsertProfile(input: $input) {
@@ -3743,10 +3803,215 @@ async function syncProfileToAppSync(state, biodata) {
       input: {
         profileType: state.pov === "sister" ? "bride" : "groom",
         status: "draft",
-        displayName: null,
+        displayName: profileName || null,
         dateOfBirth: biodata.dob || null,
         city: biodata.city || null,
         country: biodata.country || null,
+      },
+    },
+    state.auth,
+  );
+}
+
+async function fetchProfileWorkspaceFromAppSync(state) {
+  return appSyncRequest(
+    `query GetProfileWorkspace {
+      getProfileWorkspace {
+        profile {
+          displayName
+        }
+        completion {
+          biodata
+          islamic
+          lifestyle
+          health
+          goals
+          dealbreakers
+          photos
+          personality
+        }
+      }
+    }`,
+    {},
+    state.auth,
+  );
+}
+
+async function syncProfileBiodataToAppSync(state, biodata) {
+  return appSyncRequest(
+    `mutation UpsertProfileBiodata($input: UpsertProfileBiodataInput!) {
+      upsertProfileBiodata(input: $input) {
+        profileId
+      }
+    }`,
+    {
+      input: {
+        dateOfBirth: biodata.dob || null,
+        maritalStatus: biodata.marital || null,
+        country: biodata.country || null,
+        city: biodata.city || null,
+        heightUnit: biodata.heightUnit || null,
+        heightCm: biodata.heightCm ? Number(biodata.heightCm) : null,
+        heightFeet: biodata.heightFeet ? Number(biodata.heightFeet) : null,
+        heightInches: biodata.heightInches ? Number(biodata.heightInches) : null,
+        weightKg: biodata.weight ? Number(biodata.weight) : null,
+        education: biodata.education || null,
+        specialization: biodata.specialization || null,
+        profession: biodata.profession || null,
+        incomeAmount: biodata.incomeAmount ? Number(biodata.incomeAmount) : null,
+        incomeCurrency: biodata.incomeCurrency || null,
+        motherTongue: biodata.mother || null,
+        languagesSpoken: biodata.languages || [],
+      },
+    },
+    state.auth,
+  );
+}
+
+async function syncIslamicPracticeToAppSync(state, islamic) {
+  return appSyncRequest(
+    `mutation UpsertProfileIslamicPractice($input: UpsertProfileIslamicPracticeInput!) {
+      upsertProfileIslamicPractice(input: $input) {
+        profileId
+      }
+    }`,
+    {
+      input: {
+        prayer: islamic.prayer || null,
+        fasting: islamic.fasting || null,
+        madhab: islamic.madhab || null,
+        hijabOrBeard: islamic.hijab || null,
+        pilgrimage: islamic.pilgrimage || null,
+        financialPractice: islamic.finance || null,
+      },
+    },
+    state.auth,
+  );
+}
+
+async function syncLifestyleToAppSync(state, lifestyle) {
+  return appSyncRequest(
+    `mutation UpsertProfileLifestyle($input: UpsertProfileLifestyleInput!) {
+      upsertProfileLifestyle(input: $input) {
+        profileId
+      }
+    }`,
+    {
+      input: {
+        smoking: lifestyle.smoking || null,
+        alcohol: lifestyle.alcohol || null,
+        activityLevel: lifestyle.activity || null,
+        diet: lifestyle.diet || null,
+        fitnessSports: lifestyle.fitnessSports || [],
+        creativeInterests: lifestyle.creative || [],
+        intellectualInterests: lifestyle.intellectual || [],
+        socialLeisure: lifestyle.socialLeisure || [],
+        weekendStyle: lifestyle.weekendStyle || null,
+      },
+    },
+    state.auth,
+  );
+}
+
+async function syncHealthToAppSync(state, health) {
+  return appSyncRequest(
+    `mutation UpsertProfileHealth($input: UpsertProfileHealthInput!) {
+      upsertProfileHealth(input: $input) {
+        profileId
+      }
+    }`,
+    {
+      input: {
+        shareHealth: health.share || null,
+        healthTypes: health.types || [],
+        description: health.description || null,
+        dailyImpact: health.impact || null,
+        supportNeeds: health.support || [],
+        visibility: health.visibility || null,
+        partnerPreference: health.partnerPreference || null,
+      },
+    },
+    state.auth,
+  );
+}
+
+async function syncGoalsToAppSync(state, goals) {
+  return appSyncRequest(
+    `mutation UpsertProfileGoals($input: UpsertProfileGoalsInput!) {
+      upsertProfileGoals(input: $input) {
+        profileId
+      }
+    }`,
+    {
+      input: {
+        openToMarrying: goals.marryOpen || [],
+        childrenPreference: goals.children || null,
+        timeline: goals.timeline || null,
+        relocationPreference: goals.relocate || null,
+        polygamyView: goals.polygamyView || null,
+        partnerMaritalStructure: goals.partnerMaritalStructure || null,
+        familyBackground: goals.familyBackground || null,
+        preferredAgeMin: goals.preferredAgeMin ? Number(goals.preferredAgeMin) : null,
+        preferredAgeMax: goals.preferredAgeMax ? Number(goals.preferredAgeMax) : null,
+        preferredLocation: goals.preferredLocation || null,
+        consentShareProfileWithoutPhoto: !!goals.consentShareProfileWithoutPhoto,
+        consentSharePhoto: !!goals.consentSharePhoto,
+        photoVisibility: !!goals.photoVisibility,
+        hlcMember: !!goals.hlcMember,
+        preferenceClarification: goals.preferenceClarification || null,
+      },
+    },
+    state.auth,
+  );
+}
+
+const DEALBREAKER_CODE_MAP = {
+  "Pray 5x daily": { category: "must_be", code: "pray_5x_daily" },
+  "Monogamy only": { category: "must_be", code: "monogamy_only" },
+  "Willing to relocate": { category: "must_be", code: "willing_to_relocate" },
+  "Same Madhab": { category: "must_be", code: "same_madhab" },
+  "Wear hijab": { category: "must_be", code: "wear_hijab" },
+  "Keep beard": { category: "must_be", code: "keep_beard" },
+  "Riba Free": { category: "must_be", code: "riba_free" },
+  "Dowry Free": { category: "must_be", code: "dowry_free" },
+  "Older than me": { category: "must_be", code: "older_than_me" },
+  "Working/earning": { category: "must_be", code: "working_or_earning" },
+  Educated: { category: "must_be", code: "educated" },
+  "Want children": { category: "must_be", code: "wants_children" },
+  "Accept my children": { category: "must_be", code: "accepts_my_children" },
+  Smoke: { category: "must_not", code: "smokes" },
+  Drink: { category: "must_not", code: "drinks_alcohol" },
+  "Previous marriage": { category: "must_not", code: "previous_marriage" },
+};
+
+async function syncDealbreakersToAppSync(state, dealbreakers) {
+  return appSyncRequest(
+    `mutation ReplaceProfileDealbreakers($input: ReplaceProfileDealbreakersInput!) {
+      replaceProfileDealbreakers(input: $input) {
+        id
+      }
+    }`,
+    {
+      input: {
+        dealbreakers: dealbreakers.map((label) => DEALBREAKER_CODE_MAP[label]).filter(Boolean),
+      },
+    },
+    state.auth,
+  );
+}
+
+async function syncPersonalityToAppSync(state, personality) {
+  return appSyncRequest(
+    `mutation UpsertProfilePersonality($input: UpsertProfilePersonalityInput!) {
+      upsertProfilePersonality(input: $input) {
+        profileId
+      }
+    }`,
+    {
+      input: {
+        personalityType: personality.type || null,
+        scores: personality.scores ? JSON.stringify(personality.scores) : null,
+        answers: personality.answers ? JSON.stringify(personality.answers) : null,
       },
     },
     state.auth,
@@ -4496,16 +4761,44 @@ const Talkable = ({ label, value, tone }) => (
   </div>
 );
 
-const PRE_AUTH = ["landing", "signup", "otp", "kyc", "kyc-upload", "intent", "wali"];
+const PRE_AUTH = ["landing", "signup", "otp", "kyc", "kyc-upload", "intent", "wali", "profile-name"];
 
 export default function HalalInteractionsApp() {
   const [rawState, set] = useStore();
   const [kycUploadDrafts, setKycUploadDrafts] = oS({});
+  const workspaceLoadedRef = oR(false);
   const state = applyPov(rawState);
   const completion = computeCompletion(state);
   const isAuth = !PRE_AUTH.includes(state.step);
 
+  oE(() => {
+    if (!getAppSyncAuthToken(state.auth) || workspaceLoadedRef.current) {
+      return;
+    }
+
+    workspaceLoadedRef.current = true;
+    fetchProfileWorkspaceFromAppSync(state)
+      .then((data) => {
+        const workspace = data?.getProfileWorkspace;
+        if (!workspace) return;
+        set({
+          profileName: workspace.profile?.displayName || state.profileName,
+          profileStatus: {
+            ...state.profileStatus,
+            ...(workspace.completion || {}),
+          },
+        });
+      })
+      .catch((error) => {
+        console.warn("AppSync profile workspace fetch failed", error);
+      });
+  }, [state.auth, state.profileName, state.profileStatus, set]);
+
   const renderStep = () => {
+    if (isAuth && !state.profileName) {
+      return <ProfileName state={state} set={set} />;
+    }
+
     switch (state.step) {
       case "landing":
         return <Landing set={set} />;
@@ -4521,6 +4814,8 @@ export default function HalalInteractionsApp() {
         return <Intent state={state} set={set} />;
       case "wali":
         return <Wali state={state} set={set} />;
+      case "profile-name":
+        return <ProfileName state={state} set={set} />;
       case "profile-hub":
         return <ProfileHub state={state} set={set} />;
       case "biodata":

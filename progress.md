@@ -1,5 +1,18 @@
 # Progress Log
 
+## 2026-05-10
+- Worked on: Detailed profile persistence for biodata, practice, lifestyle, health, goals, dealbreakers, photos, and personality.
+- Changed: Added `infra/database/002_profile_details.sql` with `profile_biodata`, `profile_islamic_practice`, `profile_lifestyle`, `profile_health`, `profile_goals`, `profile_dealbreakers`, `profile_photos`, and `profile_personality`.
+- Changed: Added `profile-data` and `media-data` Lambda container sources and Terraform/ECR/AppSync wiring alongside the existing `app-data` Lambda.
+- Changed: Extended the AppSync schema with profile detail queries/mutations, profile completion status, dealbreaker categories, profile photo upload URL creation, and profile photo confirmation.
+- Changed: Wired frontend profile section saves to AppSync: Basic biodata, Islamic profile, Lifestyle, Health, Goals, Dealbreakers, and Personality now call backend mutations.
+- Changed: Added a mandatory profile name step after Wali invite/invite-later and before biodata; authenticated users with no profile name are routed to this step before My Profile pages.
+- Changed: Profile completion is fetched from `getProfileWorkspace` and merged into local state so My Profile completion reflects backend rows when available.
+- Verified: `terraform -chdir=infra/terraform fmt -recursive` completed.
+- Verified: Python syntax compilation completed for app-data, profile-data, media-data, and schema apply scripts.
+- Verified: `npm run lint` completed with no ESLint warnings or errors.
+- Verified: `npm run build` completed successfully.
+
 ## 2026-05-09
 - Worked on: Localhost frontend AppSync connection for onboarding persistence.
 - Changed: Added `NEXT_PUBLIC_APPSYNC_GRAPHQL_ENDPOINT` to the web environment, disabled demo signup bypass so Cognito returns a JWT, and added a lightweight AppSync GraphQL client using the Cognito token.

@@ -41,7 +41,7 @@ data "aws_iam_policy_document" "appsync_lambda" {
   statement {
     effect    = "Allow"
     actions   = ["lambda:InvokeFunction"]
-    resources = [module.app_lambdas["app_data"].function_arn]
+    resources = [for lambda in module.app_lambdas : lambda.function_arn]
   }
 }
 
@@ -53,37 +53,48 @@ resource "aws_iam_role_policy" "appsync_lambda" {
   policy = data.aws_iam_policy_document.appsync_lambda[0].json
 }
 
-resource "aws_appsync_datasource" "app_data" {
-  count = var.enable_app_data_lambda ? 1 : 0
+resource "aws_appsync_datasource" "lambda" {
+  for_each = var.enable_app_data_lambda ? local.app_lambdas : {}
 
   api_id           = aws_appsync_graphql_api.app[0].id
-  name             = "app_data"
+  name             = each.key
   service_role_arn = aws_iam_role.appsync_lambda[0].arn
   type             = "AWS_LAMBDA"
 
   lambda_config {
-    function_arn = module.app_lambdas["app_data"].function_arn
+    function_arn = module.app_lambdas[each.key].function_arn
   }
 }
 
-resource "aws_lambda_permission" "allow_appsync_app_data" {
-  count = var.enable_app_data_lambda ? 1 : 0
+resource "aws_lambda_permission" "allow_appsync_lambda" {
+  for_each = var.enable_app_data_lambda ? local.app_lambdas : {}
 
   statement_id  = "AllowExecutionFromAppSync"
   action        = "lambda:InvokeFunction"
-  function_name = module.app_lambdas["app_data"].function_name
+  function_name = module.app_lambdas[each.key].function_name
   principal     = "appsync.amazonaws.com"
   source_arn    = aws_appsync_graphql_api.app[0].arn
 }
 
 locals {
   appsync_resolvers = var.enable_app_data_lambda ? {
-    "Query.getOnboardingSnapshot"                   = { type = "Query", field = "getOnboardingSnapshot" }
-    "Mutation.upsertUser"                           = { type = "Mutation", field = "upsertUser" }
-    "Mutation.upsertProfile"                        = { type = "Mutation", field = "upsertProfile" }
-    "Mutation.createIdentityVerificationSubmission" = { type = "Mutation", field = "createIdentityVerificationSubmission" }
-    "Mutation.upsertMarriageIntent"                 = { type = "Mutation", field = "upsertMarriageIntent" }
-    "Mutation.upsertWaliInvite"                     = { type = "Mutation", field = "upsertWaliInvite" }
+    "Query.getOnboardingSnapshot"                   = { type = "Query", field = "getOnboardingSnapshot", data_source = "app_data" }
+    "Query.getProfileWorkspace"                     = { type = "Query", field = "getProfileWorkspace", data_source = "profile_data" }
+    "Query.getProfilePhotos"                        = { type = "Query", field = "getProfilePhotos", data_source = "media_data" }
+    "Mutation.upsertUser"                           = { type = "Mutation", field = "upsertUser", data_source = "app_data" }
+    "Mutation.upsertProfile"                        = { type = "Mutation", field = "upsertProfile", data_source = "app_data" }
+    "Mutation.createIdentityVerificationSubmission" = { type = "Mutation", field = "createIdentityVerificationSubmission", data_source = "app_data" }
+    "Mutation.upsertMarriageIntent"                 = { type = "Mutation", field = "upsertMarriageIntent", data_source = "app_data" }
+    "Mutation.upsertWaliInvite"                     = { type = "Mutation", field = "upsertWaliInvite", data_source = "app_data" }
+    "Mutation.upsertProfileBiodata"                 = { type = "Mutation", field = "upsertProfileBiodata", data_source = "profile_data" }
+    "Mutation.upsertProfileIslamicPractice"         = { type = "Mutation", field = "upsertProfileIslamicPractice", data_source = "profile_data" }
+    "Mutation.upsertProfileLifestyle"               = { type = "Mutation", field = "upsertProfileLifestyle", data_source = "profile_data" }
+    "Mutation.upsertProfileHealth"                  = { type = "Mutation", field = "upsertProfileHealth", data_source = "profile_data" }
+    "Mutation.upsertProfileGoals"                   = { type = "Mutation", field = "upsertProfileGoals", data_source = "profile_data" }
+    "Mutation.replaceProfileDealbreakers"           = { type = "Mutation", field = "replaceProfileDealbreakers", data_source = "profile_data" }
+    "Mutation.upsertProfilePersonality"             = { type = "Mutation", field = "upsertProfilePersonality", data_source = "profile_data" }
+    "Mutation.createProfilePhotoUpload"             = { type = "Mutation", field = "createProfilePhotoUpload", data_source = "media_data" }
+    "Mutation.confirmProfilePhotoUpload"            = { type = "Mutation", field = "confirmProfilePhotoUpload", data_source = "media_data" }
   } : {}
 }
 
@@ -93,7 +104,7 @@ resource "aws_appsync_resolver" "app_data" {
   api_id      = aws_appsync_graphql_api.app[0].id
   type        = each.value.type
   field       = each.value.field
-  data_source = aws_appsync_datasource.app_data[0].name
+  data_source = aws_appsync_datasource.lambda[each.value.data_source].name
 
   request_template = <<-VTL
     {

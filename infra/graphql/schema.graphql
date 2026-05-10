@@ -5,6 +5,8 @@ schema {
 
 type Query {
   getOnboardingSnapshot: OnboardingSnapshot!
+  getProfileWorkspace: ProfileWorkspace!
+  getProfilePhotos: [ProfilePhoto!]!
 }
 
 type Mutation {
@@ -13,6 +15,15 @@ type Mutation {
   createIdentityVerificationSubmission(input: CreateIdentityVerificationSubmissionInput!): IdentityVerificationSubmission!
   upsertMarriageIntent(input: UpsertMarriageIntentInput!): MarriageIntent!
   upsertWaliInvite(input: UpsertWaliInviteInput!): WaliInvite!
+  upsertProfileBiodata(input: UpsertProfileBiodataInput!): ProfileBiodata!
+  upsertProfileIslamicPractice(input: UpsertProfileIslamicPracticeInput!): ProfileIslamicPractice!
+  upsertProfileLifestyle(input: UpsertProfileLifestyleInput!): ProfileLifestyle!
+  upsertProfileHealth(input: UpsertProfileHealthInput!): ProfileHealth!
+  upsertProfileGoals(input: UpsertProfileGoalsInput!): ProfileGoals!
+  replaceProfileDealbreakers(input: ReplaceProfileDealbreakersInput!): [ProfileDealbreaker!]!
+  upsertProfilePersonality(input: UpsertProfilePersonalityInput!): ProfilePersonality!
+  createProfilePhotoUpload(input: CreateProfilePhotoUploadInput!): PresignedUpload!
+  confirmProfilePhotoUpload(input: ConfirmProfilePhotoUploadInput!): ProfilePhoto!
 }
 
 input UpsertUserInput {
@@ -58,12 +69,133 @@ input UpsertWaliInviteInput {
   expiresAt: AWSDateTime
 }
 
+input UpsertProfileBiodataInput {
+  dateOfBirth: AWSDate
+  maritalStatus: String
+  country: String
+  city: String
+  heightUnit: String
+  heightCm: Float
+  heightFeet: Int
+  heightInches: Int
+  weightKg: Float
+  education: String
+  specialization: String
+  profession: String
+  incomeAmount: Float
+  incomeCurrency: String
+  motherTongue: String
+  languagesSpoken: [String!]
+}
+
+input UpsertProfileIslamicPracticeInput {
+  prayer: String
+  fasting: String
+  madhab: String
+  hijabOrBeard: String
+  pilgrimage: String
+  financialPractice: String
+}
+
+input UpsertProfileLifestyleInput {
+  smoking: String
+  alcohol: String
+  activityLevel: String
+  diet: String
+  fitnessSports: [String!]
+  creativeInterests: [String!]
+  intellectualInterests: [String!]
+  socialLeisure: [String!]
+  weekendStyle: String
+}
+
+input UpsertProfileHealthInput {
+  shareHealth: String
+  healthTypes: [String!]
+  description: String
+  dailyImpact: String
+  supportNeeds: [String!]
+  visibility: String
+  partnerPreference: String
+}
+
+input UpsertProfileGoalsInput {
+  openToMarrying: [String!]
+  childrenPreference: String
+  timeline: String
+  relocationPreference: String
+  polygamyView: String
+  partnerMaritalStructure: String
+  familyBackground: String
+  preferredAgeMin: Int
+  preferredAgeMax: Int
+  preferredLocation: String
+  consentShareProfileWithoutPhoto: Boolean
+  consentSharePhoto: Boolean
+  photoVisibility: Boolean
+  hlcMember: Boolean
+  preferenceClarification: String
+}
+
+input ProfileDealbreakerInput {
+  category: DealbreakerCategory!
+  code: String!
+}
+
+input ReplaceProfileDealbreakersInput {
+  dealbreakers: [ProfileDealbreakerInput!]!
+}
+
+input UpsertProfilePersonalityInput {
+  personalityType: String
+  scores: AWSJSON
+  answers: AWSJSON
+}
+
+input CreateProfilePhotoUploadInput {
+  slotNumber: Int!
+  contentType: String!
+}
+
+input ConfirmProfilePhotoUploadInput {
+  slotNumber: Int!
+  s3Key: String!
+  blurredS3Key: String
+  thumbnailS3Key: String
+  status: String
+  visibility: String
+}
+
 type OnboardingSnapshot {
   user: User
   profile: Profile
   latestIdentityVerification: IdentityVerificationSubmission
   marriageIntent: MarriageIntent
   latestWaliInvite: WaliInvite
+}
+
+type ProfileWorkspace {
+  profile: Profile
+  completion: ProfileCompletion!
+  biodata: ProfileBiodata
+  islamicPractice: ProfileIslamicPractice
+  lifestyle: ProfileLifestyle
+  health: ProfileHealth
+  goals: ProfileGoals
+  dealbreakers: [ProfileDealbreaker!]!
+  photos: [ProfilePhoto!]!
+  personality: ProfilePersonality
+}
+
+type ProfileCompletion {
+  biodata: Boolean!
+  islamic: Boolean!
+  lifestyle: Boolean!
+  health: Boolean!
+  goals: Boolean!
+  dealbreakers: Boolean!
+  photos: Boolean!
+  personality: Boolean!
 }
 
 type User {
@@ -140,6 +272,127 @@ type WaliInvite {
   updatedAt: AWSDateTime!
 }
 
+type ProfileBiodata {
+  profileId: ID!
+  dateOfBirth: AWSDate
+  maritalStatus: String
+  country: String
+  city: String
+  heightUnit: String
+  heightCm: Float
+  heightFeet: Int
+  heightInches: Int
+  weightKg: Float
+  education: String
+  specialization: String
+  profession: String
+  incomeAmount: Float
+  incomeCurrency: String
+  motherTongue: String
+  languagesSpoken: [String!]!
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type ProfileIslamicPractice {
+  profileId: ID!
+  prayer: String
+  fasting: String
+  madhab: String
+  hijabOrBeard: String
+  pilgrimage: String
+  financialPractice: String
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type ProfileLifestyle {
+  profileId: ID!
+  smoking: String
+  alcohol: String
+  activityLevel: String
+  diet: String
+  fitnessSports: [String!]!
+  creativeInterests: [String!]!
+  intellectualInterests: [String!]!
+  socialLeisure: [String!]!
+  weekendStyle: String
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type ProfileHealth {
+  profileId: ID!
+  shareHealth: String
+  healthTypes: [String!]!
+  description: String
+  dailyImpact: String
+  supportNeeds: [String!]!
+  visibility: String
+  partnerPreference: String
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type ProfileGoals {
+  profileId: ID!
+  openToMarrying: [String!]!
+  childrenPreference: String
+  timeline: String
+  relocationPreference: String
+  polygamyView: String
+  partnerMaritalStructure: String
+  familyBackground: String
+  preferredAgeMin: Int
+  preferredAgeMax: Int
+  preferredLocation: String
+  consentShareProfileWithoutPhoto: Boolean!
+  consentSharePhoto: Boolean!
+  photoVisibility: Boolean!
+  hlcMember: Boolean!
+  preferenceClarification: String
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type ProfileDealbreaker {
+  id: ID!
+  profileId: ID!
+  category: DealbreakerCategory!
+  code: String!
+  createdAt: AWSDateTime!
+}
+
+type ProfilePhoto {
+  id: ID!
+  profileId: ID!
+  slotNumber: Int!
+  s3Bucket: String!
+  s3Key: String!
+  blurredS3Key: String
+  thumbnailS3Key: String
+  status: String!
+  visibility: String!
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type ProfilePersonality {
+  profileId: ID!
+  personalityType: String
+  scores: AWSJSON
+  answers: AWSJSON
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type PresignedUpload {
+  s3Bucket: String!
+  s3Key: String!
+  uploadUrl: String!
+  expiresIn: Int!
+}
+
 enum ProfileType {
   bride
   groom
@@ -194,4 +447,9 @@ enum WaliInviteStatus {
   expired
   cancelled
   failed
+}
+
+enum DealbreakerCategory {
+  must_be
+  must_not
 }

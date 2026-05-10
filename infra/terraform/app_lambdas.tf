@@ -43,6 +43,84 @@ locals {
         ]
       })
     }
+
+    profile_data = {
+      function_name   = "${local.name_prefix}-profile-data"
+      repository_name = "${local.name_slug}-profile-data"
+      description     = "Generic AppSync resolver Lambda for detailed profile sections and completion status."
+      timeout         = 30
+      memory_size     = 256
+      env_vars = {
+        AURORA_CLUSTER_ARN = aws_rds_cluster.app.arn
+        AURORA_SECRET_ARN  = aws_rds_cluster.app.master_user_secret[0].secret_arn
+        AURORA_DATABASE    = aws_rds_cluster.app.database_name
+      }
+      additional_policy_json = jsonencode({
+        Version = "2012-10-17"
+        Statement = [
+          {
+            Effect = "Allow"
+            Action = [
+              "rds-data:ExecuteStatement",
+              "rds-data:BatchExecuteStatement",
+              "rds-data:BeginTransaction",
+              "rds-data:CommitTransaction",
+              "rds-data:RollbackTransaction"
+            ]
+            Resource = [aws_rds_cluster.app.arn]
+          },
+          {
+            Effect   = "Allow"
+            Action   = ["secretsmanager:GetSecretValue"]
+            Resource = [aws_rds_cluster.app.master_user_secret[0].secret_arn]
+          }
+        ]
+      })
+    }
+
+    media_data = {
+      function_name   = "${local.name_prefix}-media-data"
+      repository_name = "${local.name_slug}-media-data"
+      description     = "Generic AppSync resolver Lambda for private S3 profile photo metadata and upload URLs."
+      timeout         = 30
+      memory_size     = 256
+      env_vars = {
+        AURORA_CLUSTER_ARN = aws_rds_cluster.app.arn
+        AURORA_SECRET_ARN  = aws_rds_cluster.app.master_user_secret[0].secret_arn
+        AURORA_DATABASE    = aws_rds_cluster.app.database_name
+        MEDIA_BUCKET_NAME  = aws_s3_bucket.media.bucket
+      }
+      additional_policy_json = jsonencode({
+        Version = "2012-10-17"
+        Statement = [
+          {
+            Effect = "Allow"
+            Action = [
+              "rds-data:ExecuteStatement",
+              "rds-data:BatchExecuteStatement",
+              "rds-data:BeginTransaction",
+              "rds-data:CommitTransaction",
+              "rds-data:RollbackTransaction"
+            ]
+            Resource = [aws_rds_cluster.app.arn]
+          },
+          {
+            Effect   = "Allow"
+            Action   = ["secretsmanager:GetSecretValue"]
+            Resource = [aws_rds_cluster.app.master_user_secret[0].secret_arn]
+          },
+          {
+            Effect = "Allow"
+            Action = [
+              "s3:GetObject",
+              "s3:HeadObject",
+              "s3:PutObject"
+            ]
+            Resource = ["${aws_s3_bucket.media.arn}/*"]
+          }
+        ]
+      })
+    }
   }
 }
 
