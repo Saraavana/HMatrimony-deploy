@@ -12,6 +12,11 @@ auth_lambda_image_tag        = "dev"
 auth_otp_max_attempts        = 3
 twilio_verify_default_channel = "sms"
 
+aurora_min_capacity      = 0.5
+aurora_max_capacity      = 4
+enable_app_data_lambda   = false
+app_data_lambda_image_tag = "dev"
+
 tags = {
   Owner = "team"
 }

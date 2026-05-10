@@ -70,6 +70,30 @@ variable "twilio_verify_default_channel" {
   default     = "sms"
 }
 
+variable "aurora_min_capacity" {
+  description = "Minimum Aurora capacity units for the serverless PostgreSQL writer."
+  type        = number
+  default     = 0.5
+}
+
+variable "aurora_max_capacity" {
+  description = "Maximum Aurora capacity units for the serverless PostgreSQL writer."
+  type        = number
+  default     = 4
+}
+
+variable "enable_app_data_lambda" {
+  description = "Create the AppSync app-data Lambda and GraphQL API. Set true only after the app-data Lambda image is pushed to ECR."
+  type        = bool
+  default     = false
+}
+
+variable "app_data_lambda_image_tag" {
+  description = "ECR image tag used by the AppSync app-data Lambda function."
+  type        = string
+  default     = "dev"
+}
+
 variable "local_allowed_origins" {
   description = "Local web origins allowed to upload media directly to S3 during development."
   type        = list(string)

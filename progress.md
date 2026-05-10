@@ -1,5 +1,23 @@
 # Progress Log
 
+## 2026-05-09
+- Worked on: Localhost frontend AppSync connection for onboarding persistence.
+- Changed: Added `NEXT_PUBLIC_APPSYNC_GRAPHQL_ENDPOINT` to the web environment, disabled demo signup bypass so Cognito returns a JWT, and added a lightweight AppSync GraphQL client using the Cognito token.
+- Changed: Wired successful OTP verification to upsert the current user, Basic biodata save to upsert Bride/Groom profile data, Intent continue to upsert the one marriage intent row, and Wali invite send to create a wali invite record.
+- Note: Identity verification database writes are intentionally not wired yet because document files must first be uploaded to private S3; the app should not create KYC file metadata for objects that do not exist.
+- Verified: `npm run lint` completed with no ESLint warnings or errors.
+- Verified: `npm run build` completed successfully.
+- Blocked: Local dev server startup inside the sandbox still fails with `listen EPERM` on `127.0.0.1:6001` and watcher `EMFILE`; run `npm run dev` from a normal terminal for browser testing.
+- Worked on: AppSync + Aurora PostgreSQL Serverless onboarding persistence design and file-level implementation.
+- Changed: Added Aurora PostgreSQL Serverless Terraform resources, private database VPC/subnets, AppSync GraphQL API resources, and a generic app-data Lambda configuration using the existing generic Lambda module pattern.
+- Changed: Added the initial onboarding SQL schema for `users`, `profiles`, `identity_verification_submissions`, `identity_verification_files`, `marriage_intents`, and `wali_invites`; `marriage_intents.user_id` is unique so every user has only one marriage intent row.
+- Changed: Added a generic AppSync resolver Lambda that dispatches by GraphQL field name and saves onboarding data through the Aurora Data API.
+- Changed: Added helper scripts for building/pushing the app-data Lambda image and applying the Aurora schema through the Data API.
+- Changed: Documented the table relationships, deployment flow, and example GraphQL writes in `docs/appsync-aurora-onboarding.md`.
+- Verified: `terraform -chdir=infra/terraform fmt -recursive` completed.
+- Verified: `python3 -m py_compile services/lambda/app-data/index.py scripts/apply-aurora-schema.py` completed.
+- Blocked: `terraform validate` could not be completed because the local cached AWS provider failed to start after module initialization; user will run Terraform upgrade locally.
+
 ## 2026-05-03
 - Worked on: Gender-specific minimum age enforcement for Basic biodata DOB.
 - Changed: The DOB picker now opens on the latest eligible birth month automatically and limits selectable dates to age 18+ for Bride profiles and age 21+ for Groom profiles.

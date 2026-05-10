@@ -48,6 +48,7 @@ terraform plan -var-file=terraform.tfvars.example
 The first Terraform pass creates the low-cost foundation: a private encrypted S3 media bucket, Cognito user pool/client, Twilio Verify secret placeholder, ECR repositories, an ECS cluster, CloudWatch log groups, and a GitHub Actions OIDC deploy role. RDS, Redis/ElastiCache, Fargate services, ALB, CloudFront, and domain resources are intentionally deferred until the backend API and deployment shape are finalized.
 
 Architecture notes for S3 media, Cognito + Twilio Verify, database choice, and chat options are in `docs/aws-mvp-decisions.md`. The custom OTP Lambda deployment flow is in `docs/auth-otp-flow.md`.
+The first AppSync + Aurora onboarding backend design and deployment flow is in `docs/appsync-aurora-onboarding.md`.
 
 ## Current status
 

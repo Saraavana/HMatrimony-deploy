@@ -32,8 +32,28 @@
       "notes": "Source, Terraform wiring, and frontend Cognito calls are in place. Existing AWS state has the original three auth Lambdas. A new pre-sign-up Lambda was added for browser-created users; cloud verification requires applying its ECR repository, pushing its image, applying with enable_auth_lambdas=true, and testing Cognito OTP."
     },
     {
-      "id": "PROFILE-1",
+      "id": "DATA-1",
       "priority": 3,
+      "description": "Add the first AppSync + Aurora PostgreSQL Serverless onboarding persistence layer for user/profile, identity verification, one marriage intent per user, and wali invites.",
+      "verification_steps": [
+        "Run Terraform formatting across infra/terraform.",
+        "Run Python syntax checks for the app-data Lambda and schema apply script.",
+        "Run terraform init -upgrade after refreshing the local provider cache.",
+        "Run terraform validate.",
+        "Run terraform plan for the main stack with profile halalInt-dev.",
+        "Apply the first stack pass to create Aurora and the app-data ECR repository.",
+        "Build and push the app-data Lambda image.",
+        "Apply with enable_app_data_lambda=true.",
+        "Apply infra/database/001_initial_onboarding.sql through the Aurora Data API.",
+        "Run AppSync mutations for upsertUser, upsertProfile, createIdentityVerificationSubmission, upsertMarriageIntent, and upsertWaliInvite."
+      ],
+      "status": "blocked",
+      "last_verified_at": null,
+      "notes": "File-level implementation is complete. Terraform fmt and Python syntax checks pass. marriage_intents has a unique user_id constraint and the Lambda uses an upsert for one intent row per user. The frontend now has a lightweight AppSync client and writes authenticated user/profile/intent/wali data after real Cognito OTP login. KYC database writes are pending private S3 upload wiring. Cloud/browser verification remains pending because local dev server startup is blocked in the sandbox."
+    },
+    {
+      "id": "PROFILE-1",
+      "priority": 4,
       "description": "Refine the Basic biodata page with themed DOB/dropdown controls, derived age, phone-country locking, city search, and requested biodata field behavior.",
       "verification_steps": [
         "Run npm run lint.",
@@ -45,7 +65,7 @@
     },
     {
       "id": "PROFILE-AGE-1",
-      "priority": 4,
+      "priority": 5,
       "description": "Enforce gender-specific minimum age through the Basic biodata DOB picker.",
       "verification_steps": [
         "Run npm run lint.",
@@ -57,7 +77,7 @@
     },
     {
       "id": "UI-RESPONSIVE-1",
-      "priority": 5,
+      "priority": 6,
       "description": "Make the Next.js web app mobile responsive across landing, onboarding, profile, discovery, and compatibility flows.",
       "verification_steps": [
         "Run npm run lint.",

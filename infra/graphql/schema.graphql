@@ -1,0 +1,197 @@
+schema {
+  query: Query
+  mutation: Mutation
+}
+
+type Query {
+  getOnboardingSnapshot: OnboardingSnapshot!
+}
+
+type Mutation {
+  upsertUser(input: UpsertUserInput!): User!
+  upsertProfile(input: UpsertProfileInput!): Profile!
+  createIdentityVerificationSubmission(input: CreateIdentityVerificationSubmissionInput!): IdentityVerificationSubmission!
+  upsertMarriageIntent(input: UpsertMarriageIntentInput!): MarriageIntent!
+  upsertWaliInvite(input: UpsertWaliInviteInput!): WaliInvite!
+}
+
+input UpsertUserInput {
+  phoneE164: String!
+  phoneCountry: String
+  isPhoneVerified: Boolean
+}
+
+input UpsertProfileInput {
+  profileType: ProfileType!
+  status: ProfileStatus
+  displayName: String
+  dateOfBirth: AWSDate
+  city: String
+  country: String
+}
+
+input CreateIdentityVerificationSubmissionInput {
+  documentType: IdentityDocumentType!
+  files: [IdentityVerificationFileInput!]!
+}
+
+input IdentityVerificationFileInput {
+  fileSide: IdentityFileSide!
+  s3Bucket: String
+  s3Key: String!
+  originalFilename: String
+  contentType: String
+  fileSizeBytes: Int
+  checksumSha256: String
+}
+
+input UpsertMarriageIntentInput {
+  answer: MarriageIntentAnswer!
+}
+
+input UpsertWaliInviteInput {
+  waliName: String!
+  waliPhoneE164: String!
+  relation: WaliRelation!
+  status: WaliInviteStatus
+  sentAt: AWSDateTime
+  expiresAt: AWSDateTime
+}
+
+type OnboardingSnapshot {
+  user: User
+  profile: Profile
+  latestIdentityVerification: IdentityVerificationSubmission
+  marriageIntent: MarriageIntent
+  latestWaliInvite: WaliInvite
+}
+
+type User {
+  id: ID!
+  cognitoSub: String!
+  phoneE164: String!
+  phoneCountry: String
+  isPhoneVerified: Boolean!
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type Profile {
+  id: ID!
+  userId: ID!
+  profileType: ProfileType!
+  status: ProfileStatus!
+  displayName: String
+  dateOfBirth: AWSDate
+  city: String
+  country: String
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type IdentityVerificationSubmission {
+  id: ID!
+  userId: ID!
+  documentType: IdentityDocumentType!
+  status: VerificationStatus!
+  submittedAt: AWSDateTime!
+  reviewedAt: AWSDateTime
+  rejectionReason: String
+  files: [IdentityVerificationFile!]!
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type IdentityVerificationFile {
+  id: ID!
+  submissionId: ID!
+  fileSide: IdentityFileSide!
+  s3Bucket: String!
+  s3Key: String!
+  originalFilename: String
+  contentType: String
+  fileSizeBytes: Int
+  checksumSha256: String
+  createdAt: AWSDateTime!
+}
+
+type MarriageIntent {
+  id: ID!
+  userId: ID!
+  question: String!
+  answer: MarriageIntentAnswer!
+  answeredAt: AWSDateTime!
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type WaliInvite {
+  id: ID!
+  userId: ID!
+  waliName: String!
+  waliPhoneE164: String!
+  relation: WaliRelation!
+  status: WaliInviteStatus!
+  sentAt: AWSDateTime
+  acceptedAt: AWSDateTime
+  expiresAt: AWSDateTime
+  lastError: String
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+enum ProfileType {
+  bride
+  groom
+}
+
+enum ProfileStatus {
+  draft
+  active
+  paused
+  rejected
+}
+
+enum IdentityDocumentType {
+  passport
+  aadhaar
+  driving_license
+}
+
+enum VerificationStatus {
+  submitted
+  under_review
+  approved
+  rejected
+  expired
+}
+
+enum IdentityFileSide {
+  front
+  back
+  photo_page
+}
+
+enum MarriageIntentAnswer {
+  yes_6_12_months
+  yes_1_2_years
+  exploring_prayerfully
+}
+
+enum WaliRelation {
+  father
+  brother
+  uncle
+  grandfather
+  digital_wali_scholar
+  other
+}
+
+enum WaliInviteStatus {
+  draft
+  sent
+  accepted
+  expired
+  cancelled
+  failed
+}

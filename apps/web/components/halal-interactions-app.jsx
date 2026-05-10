@@ -14,7 +14,7 @@ const uS = useState;
 const uE = useEffect;
 const uCB = useCallback;
 const SHOW_SOCIAL_SIGNUP = false;
-const DEMO_SIGNUP_BYPASS = true;
+const DEMO_SIGNUP_BYPASS = false;
 
 const Icon = ({ d, size = 18, stroke = 1.5, fill = "none", style, ...rest }) => (
   <svg
@@ -1816,7 +1816,8 @@ function Otp({ state, set }) {
         throw new Error("OTP was not accepted. Please check the code and try again.");
       }
 
-      set({
+      const nextState = {
+        ...state,
         auth: {
           ...state.auth,
           otp: nextCode,
@@ -1824,8 +1825,14 @@ function Otp({ state, set }) {
           verified: true,
           session: "",
         },
+      };
+
+      set({
+        auth: nextState.auth,
         step: "kyc",
       });
+
+      syncToAppSync("user", () => syncUserToAppSync(nextState));
     } catch (requestError) {
       setError(requestError.message || "Could not verify OTP. Please try again.");
       setCode(["", "", "", "", "", ""]);
@@ -2127,6 +2134,10 @@ function Intent({ state, set }) {
   });
   const ready = value.ready;
   const backToKycStep = state.kycChosen ? "kyc-upload" : "kyc";
+  const continueToWali = () => {
+    set({ intent: value, step: "wali" });
+    syncToAppSync("marriage intent", () => syncMarriageIntentToAppSync(state, value));
+  };
 
   return (
     <AuthShell
@@ -2158,7 +2169,7 @@ function Intent({ state, set }) {
         className="btn btn-primary btn-lg"
         style={{ width: "100%", marginTop: 18 }}
         disabled={!ready}
-        onClick={() => set({ intent: value, step: "wali" })}
+        onClick={continueToWali}
       >
         Continue <I.arrow size={16} />
       </button>
@@ -2185,7 +2196,9 @@ function Wali({ state, set }) {
   const sendInvite = () => {
     if (!valid) return;
     setNotice("Invite sent");
-    set({ ...createEmptyProfileState(), wali: { ...value, invited: true } });
+    const wali = { ...value, invited: true };
+    set({ ...createEmptyProfileState(), wali });
+    syncToAppSync("wali invite", () => syncWaliInviteToAppSync(state, wali));
 
     if (inviteTimer.current) {
       window.clearTimeout(inviteTimer.current);
@@ -2499,6 +2512,7 @@ function Biodata({ state, set }) {
     };
 
     set({ biodata: normalized, profileStatus: { ...state.profileStatus, biodata: true }, step: "islamic" });
+    syncToAppSync("profile", () => syncProfileToAppSync(state, normalized));
   };
 
   return (
@@ -3577,6 +3591,7 @@ const TYPES = {
 const COGNITO_REGION = process.env.NEXT_PUBLIC_AWS_REGION || "ap-south-1";
 const COGNITO_CLIENT_ID = process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID || "";
 const COGNITO_ENDPOINT = `https://cognito-idp.${COGNITO_REGION}.amazonaws.com/`;
+const APPSYNC_GRAPHQL_ENDPOINT = process.env.NEXT_PUBLIC_APPSYNC_GRAPHQL_ENDPOINT || "";
 
 function normalizePhoneNumber(countryCode, phone) {
   const digits = phone.replace(/\D/g, "");
@@ -3661,6 +3676,132 @@ async function respondToCustomChallenge(phoneE164, session, code) {
       ANSWER: code,
     },
   });
+}
+
+function getAppSyncAuthToken(auth) {
+  return auth?.tokens?.IdToken || auth?.tokens?.AccessToken || "";
+}
+
+async function appSyncRequest(query, variables, auth) {
+  const token = getAppSyncAuthToken(auth);
+
+  if (!APPSYNC_GRAPHQL_ENDPOINT || !token) {
+    return null;
+  }
+
+  const response = await fetch(APPSYNC_GRAPHQL_ENDPOINT, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: token,
+    },
+    body: JSON.stringify({ query, variables }),
+  });
+
+  const payload = await response.json().catch(() => ({}));
+
+  if (!response.ok || payload.errors?.length) {
+    const message = payload.errors?.[0]?.message || "AppSync request failed.";
+    throw new Error(message);
+  }
+
+  return payload.data;
+}
+
+function syncToAppSync(label, task) {
+  task().catch((error) => {
+    console.warn(`AppSync ${label} sync failed`, error);
+  });
+}
+
+async function syncUserToAppSync(state) {
+  return appSyncRequest(
+    `mutation UpsertUser($input: UpsertUserInput!) {
+      upsertUser(input: $input) {
+        id
+      }
+    }`,
+    {
+      input: {
+        phoneE164: state.auth.phoneE164 || state.auth.phone,
+        phoneCountry: detectCountryFromAuth(state.auth) || null,
+        isPhoneVerified: !!state.auth.verified,
+      },
+    },
+    state.auth,
+  );
+}
+
+async function syncProfileToAppSync(state, biodata) {
+  return appSyncRequest(
+    `mutation UpsertProfile($input: UpsertProfileInput!) {
+      upsertProfile(input: $input) {
+        id
+      }
+    }`,
+    {
+      input: {
+        profileType: state.pov === "sister" ? "bride" : "groom",
+        status: "draft",
+        displayName: null,
+        dateOfBirth: biodata.dob || null,
+        city: biodata.city || null,
+        country: biodata.country || null,
+      },
+    },
+    state.auth,
+  );
+}
+
+async function syncMarriageIntentToAppSync(state, intent) {
+  const answerMap = {
+    "Yes - within 6-12 months": "yes_6_12_months",
+    "Yes - within 1-2 years": "yes_1_2_years",
+    "Exploring, prayerfully": "exploring_prayerfully",
+  };
+
+  return appSyncRequest(
+    `mutation UpsertMarriageIntent($input: UpsertMarriageIntentInput!) {
+      upsertMarriageIntent(input: $input) {
+        id
+      }
+    }`,
+    {
+      input: {
+        answer: answerMap[intent.ready],
+      },
+    },
+    state.auth,
+  );
+}
+
+async function syncWaliInviteToAppSync(state, wali) {
+  const relationMap = {
+    Father: "father",
+    Brother: "brother",
+    Uncle: "uncle",
+    Grandfather: "grandfather",
+    "Digital wali (scholar)": "digital_wali_scholar",
+  };
+  const waliPhoneE164 = wali.phone.trim().startsWith("+") ? wali.phone.trim() : normalizePhoneNumber("+91", wali.phone);
+
+  return appSyncRequest(
+    `mutation UpsertWaliInvite($input: UpsertWaliInviteInput!) {
+      upsertWaliInvite(input: $input) {
+        id
+      }
+    }`,
+    {
+      input: {
+        waliName: wali.name,
+        waliPhoneE164,
+        relation: relationMap[wali.relation] || "other",
+        status: wali.invited ? "sent" : "draft",
+        sentAt: wali.invited ? new Date().toISOString() : null,
+      },
+    },
+    state.auth,
+  );
 }
 
 function PersonalityResult({ state, set }) {

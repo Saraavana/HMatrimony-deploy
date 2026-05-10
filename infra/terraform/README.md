@@ -46,3 +46,18 @@ The main stack creates:
 By default, `enable_auth_lambdas = false`. This lets the first apply create ECR repositories before Lambda image URIs exist. After pushing the auth Lambda images, set `enable_auth_lambdas = true` and apply again to create the functions and attach them to Cognito.
 
 The stack does not yet create RDS, ElastiCache, ALB, CloudFront, Route 53, or ECS services. Those should be added after the backend API/auth flow is scaffolded and verified locally.
+
+## AppSync and Aurora onboarding backend
+
+The repository now contains a first AppSync + Aurora PostgreSQL Serverless pass for onboarding persistence:
+
+- Aurora PostgreSQL Serverless cluster with the Data API enabled.
+- A private VPC and database subnets for Aurora.
+- An ECR repository for a generic AppSync resolver Lambda.
+- Optional AppSync API, Lambda data source, and resolvers behind `enable_app_data_lambda`.
+
+The SQL schema is in `../database/001_initial_onboarding.sql`. The GraphQL schema is in `../graphql/schema.graphql`.
+
+Keep `enable_app_data_lambda = false` for the first apply so the ECR repository exists before the Lambda image is pushed. Then build and push `services/lambda/app-data`, and apply again with `enable_app_data_lambda = true`.
+
+Detailed steps are in `../../docs/appsync-aurora-onboarding.md`.
