@@ -52,8 +52,6 @@ def handler(event, _context):
         raise AppError("App data operation failed.") from exc
 
 
-
-
 def get_cognito_sub(identity):
     claims = identity.get("claims") or {}
     return claims.get("sub") or identity.get("sub")
@@ -212,7 +210,7 @@ def upsert_profile(cognito_sub, input_data):
           user_id, profile_type, status, display_name, date_of_birth, city, country
         )
         values (
-          :user_id, cast(:profile_type as profile_type), cast(:status as profile_status),
+          cast(:user_id as uuid), cast(:profile_type as profile_type), cast(:status as profile_status),
           :display_name, cast(:date_of_birth as date), :city, :country
         )
         on conflict (user_id) do update set
@@ -249,7 +247,7 @@ def create_identity_verification_submission(cognito_sub, input_data):
         submission = one(
             """
             insert into identity_verification_submissions (user_id, document_type, status)
-            values (:user_id, cast(:document_type as identity_document_type), 'submitted')
+            values (cast(:user_id as uuid), cast(:document_type as identity_document_type), 'submitted')
             returning *
             """,
             [
@@ -269,7 +267,7 @@ def create_identity_verification_submission(cognito_sub, input_data):
                       content_type, file_size_bytes, checksum_sha256
                     )
                     values (
-                      :submission_id, cast(:file_side as identity_file_side), :s3_bucket, :s3_key,
+                      cast(:submission_id as uuid), cast(:file_side as identity_file_side), :s3_bucket, :s3_key,
                       :original_filename, :content_type, :file_size_bytes, :checksum_sha256
                     )
                     returning *
@@ -302,7 +300,7 @@ def upsert_marriage_intent(cognito_sub, input_data, headers):
     row = one(
         """
         insert into marriage_intents (user_id, answer, ip_address, user_agent)
-        values (:user_id, cast(:answer as marriage_intent_answer), cast(:ip_address as inet), :user_agent)
+        values (cast(:user_id as uuid), cast(:answer as marriage_intent_answer), cast(:ip_address as inet), :user_agent)
         on conflict (user_id) do update set
           answer = excluded.answer,
           answered_at = now(),
@@ -335,7 +333,7 @@ def upsert_wali_invite(cognito_sub, input_data):
           user_id, wali_name, wali_phone_e164, relation, status, sent_at, expires_at
         )
         values (
-          :user_id, :wali_name, :wali_phone_e164, cast(:relation as wali_relation),
+          cast(:user_id as uuid), :wali_name, :wali_phone_e164, cast(:relation as wali_relation),
           cast(:status as wali_invite_status), cast(:sent_at as timestamptz), cast(:expires_at as timestamptz)
         )
         returning *
@@ -364,11 +362,11 @@ def get_onboarding_snapshot(cognito_sub):
             "latestWaliInvite": None,
         }
 
-    profile = one("select * from profiles where user_id = :user_id", [param("user_id", user["id"])])
+    profile = one("select * from profiles where user_id = cast(:user_id as uuid)", [param("user_id", user["id"])])
     identity = one(
         """
         select * from identity_verification_submissions
-        where user_id = :user_id
+        where user_id = cast(:user_id as uuid)
         order by submitted_at desc
         limit 1
         """,
@@ -377,15 +375,15 @@ def get_onboarding_snapshot(cognito_sub):
     identity_files = []
     if identity:
         identity_files = many(
-            "select * from identity_verification_files where submission_id = :submission_id order by created_at",
+            "select * from identity_verification_files where submission_id = cast(:submission_id as uuid) order by created_at",
             [param("submission_id", identity["id"])],
         )
 
-    intent = one("select * from marriage_intents where user_id = :user_id", [param("user_id", user["id"])])
+    intent = one("select * from marriage_intents where user_id = cast(:user_id as uuid)", [param("user_id", user["id"])])
     wali = one(
         """
         select * from wali_invites
-        where user_id = :user_id
+        where user_id = cast(:user_id as uuid)
         order by created_at desc
         limit 1
         """,
