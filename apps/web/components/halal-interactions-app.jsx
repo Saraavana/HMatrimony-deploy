@@ -1369,7 +1369,7 @@ function Signup({ state, set }) {
       set({
         auth: {
           ...state.auth,
-          phone: `${country} ${demoPhone}`,
+          phone: demoPhone,
           phoneE164,
           session: "",
           otp: "",
@@ -1394,7 +1394,7 @@ function Signup({ state, set }) {
         auth: {
           ...state.auth,
           flow: authFlow,
-          phone: `${country} ${phone}`,
+          phone,
           phoneE164,
           session: result.Session || "",
           otp: "",
@@ -1965,7 +1965,7 @@ function Otp({ state, set }) {
   };
 
   return (
-    <AuthShell step={1} total={4} title="Enter the 6-digit code" sub={`Sent to ${state.auth.phone || "+91 ... .. ...."}`}>
+    <AuthShell step={1} total={4} title="Enter the 6-digit code" sub={`Sent to ${state.auth.phoneE164 || state.auth.phone || "+91 ... .. ...."}`}>
       <button className="btn btn-quiet btn-sm" style={{ marginBottom: 18, padding: "6px 0" }} onClick={() => set({ step: "signup" })}>
         <I.arrowL size={14} /> Change number
       </button>

@@ -69,9 +69,22 @@ def handler(event, context):
     response = event.setdefault("response", {})
     user_attributes = request.get("userAttributes", {})
     phone_number = user_attributes.get("phone_number")
+    user_not_found = bool(request.get("userNotFound"))
 
-    if not phone_number:
-        raise ValueError("Cognito user is missing phone_number.")
+    if user_not_found or not phone_number:
+        logger.warning(
+            "create-auth-challenge invoked without phone_number (userNotFound=%s); returning placeholder challenge to preserve PreventUserExistenceErrors.",
+            user_not_found,
+        )
+        response["publicChallengeParameters"] = {
+            "delivery": "unknown",
+            "phoneLast4": "",
+        }
+        response["privateChallengeParameters"] = {
+            "phone_number": "",
+        }
+        response["challengeMetadata"] = "TWILIO_VERIFY_OTP"
+        return event
 
     if os.environ.get("OTP_DEV_BYPASS") == "true":
         logger.warning(
