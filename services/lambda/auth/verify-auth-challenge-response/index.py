@@ -76,5 +76,16 @@ def handler(event, context):
         response["answerCorrect"] = False
         return event
 
+    if os.environ.get("OTP_DEV_BYPASS") == "true":
+        expected = os.environ.get("OTP_DEV_CODE", "")
+        approved = bool(expected) and code == expected
+        logger.warning(
+            "DEV BYPASS: skipping Twilio check, approved=%s phone_last4=%s",
+            approved,
+            _phone_last4(phone_number),
+        )
+        response["answerCorrect"] = approved
+        return event
+
     response["answerCorrect"] = _check_verification(phone_number, code)
     return event

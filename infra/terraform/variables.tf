@@ -70,6 +70,18 @@ variable "twilio_verify_default_channel" {
   default     = "sms"
 }
 
+variable "auth_otp_dev_bypass" {
+  description = "When true, the create/verify auth-challenge Lambdas skip Twilio and accept auth_otp_dev_code as the OTP. Dev/local stages only — never enable in production."
+  type        = bool
+  default     = false
+}
+
+variable "auth_otp_dev_code" {
+  description = "Fixed OTP accepted by the verify-auth-challenge-response Lambda when auth_otp_dev_bypass is true."
+  type        = string
+  default     = "123456"
+}
+
 variable "aurora_min_capacity" {
   description = "Minimum Aurora capacity units for the serverless PostgreSQL writer."
   type        = number

@@ -94,6 +94,7 @@ const COUNTRY_CITIES = {
     "Ahmedabad",
     "Ajmer",
     "Aligarh",
+    "Ambur",
     "Amritsar",
     "Aurangabad",
     "Bengaluru",
@@ -101,9 +102,13 @@ const COUNTRY_CITIES = {
     "Bhubaneswar",
     "Chandigarh",
     "Chennai",
+    "Chidambaram",
     "Coimbatore",
+    "Cuddalore",
     "Dehradun",
     "Delhi",
+    "Dindigul",
+    "Erode",
     "Faridabad",
     "Ghaziabad",
     "Gorakhpur",
@@ -128,17 +133,26 @@ const COUNTRY_CITIES = {
     "Nagpur",
     "Nashik",
     "Noida",
+    "Puducherry",
     "Patna",
     "Pune",
     "Raipur",
     "Rajkot",
     "Ranchi",
+    "Salem",
     "Srinagar",
     "Surat",
+    "Thanjavur",
+    "Tiruchirappalli",
+    "Tirunelveli",
+    "Tiruppur",
+    "Tiruvannamalai",
     "Thiruvananthapuram",
     "Vadodara",
     "Varanasi",
+    "Vellore",
     "Vijayawada",
+    "Viluppuram",
     "Visakhapatnam",
   ],
   Indonesia: [
@@ -298,6 +312,23 @@ const toDropdownOption = (option) => {
 const sortedText = (entries) => [...entries].sort((left, right) => left.localeCompare(right));
 
 const getCitiesForCountry = (country) => sortedText(COUNTRY_CITIES[country] || []);
+
+const parseDelimitedList = (value) => {
+  if (Array.isArray(value)) {
+    return value.filter(Boolean);
+  }
+
+  if (!value) {
+    return [];
+  }
+
+  return String(value)
+    .split(/\s*(?:,|\|)\s*/)
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+};
+
+const serializeDelimitedList = (value) => parseDelimitedList(value).join(" | ");
 
 const detectCountryFromAuth = (auth) => {
   const phone = `${auth?.phoneE164 || ""} ${auth?.phone || ""}`.trim();
@@ -657,7 +688,7 @@ const createEmptyProfileState = () => ({
     familyBackground: "",
     preferredAgeMin: "",
     preferredAgeMax: "",
-    preferredLocation: "",
+    preferredLocation: [],
     consentShareProfileWithoutPhoto: false,
     consentSharePhoto: false,
     photoVisibility: false,
@@ -682,7 +713,7 @@ const createEmptyProfileState = () => ({
 const defaultState = {
   pov: "sister",
   step: "landing",
-  auth: { phone: "", phoneE164: "", otp: "", session: "", tokens: null, verified: false },
+  auth: { phone: "", phoneE164: "", otp: "", session: "", tokens: null, verified: false, flow: "signup" },
   kycChosen: null,
   kycUpload: null,
   intent: { ready: "", revert: false },
@@ -715,6 +746,22 @@ function useStore() {
   }, []);
 
   return [state, set];
+}
+
+function logout(set) {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {}
+
+  set({
+    ...defaultState,
+    auth: { ...defaultState.auth },
+    kycUpload: null,
+    intent: { ...defaultState.intent },
+    wali: { ...defaultState.wali },
+    ...createEmptyProfileState(),
+    discovery: { ...defaultState.discovery },
+  });
 }
 
 function applyPov(state) {
@@ -753,10 +800,11 @@ function isNavItemActive(state, item) {
 function Sidebar({ state, set, completion }) {
   const profileName = state.profileName || (state.pov === "sister" ? "Sister" : "Brother");
   const profileRole = state.pov === "sister" ? "Female user" : "Male user";
+  const showMobileBrand = state.step === "discovery";
 
   return (
     <aside
-      className="mehr-side"
+      className={`mehr-side${showMobileBrand ? "" : " mobile-auth-brand-hidden"}`}
       style={{
         width: 252,
         background: "var(--cream)",
@@ -849,6 +897,14 @@ function Sidebar({ state, set, completion }) {
             <I.settings size={15} />
           </button>
         </div>
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          style={{ width: "100%", marginTop: 12, justifyContent: "center" }}
+          onClick={() => logout(set)}
+        >
+          <I.arrowL size={14} /> Logout
+        </button>
       </div>
     </aside>
   );
@@ -875,6 +931,10 @@ function MobileNav({ state, set }) {
           </button>
         );
       })}
+      <button type="button" className="mobile-tabbar-item" onClick={() => logout(set)}>
+        <I.arrowL size={18} stroke={1.7} />
+        <span>Logout</span>
+      </button>
     </nav>
   );
 }
@@ -996,7 +1056,7 @@ function AppHeader({ title, eyebrow, back, right }) {
           </h3>
         </div>
       </div>
-      <div className="app-header-actions" style={{ display: "flex", alignItems: "center", gap: 10 }}>{right}</div>
+      {right ? <div className="app-header-actions" style={{ display: "flex", alignItems: "center", gap: 10 }}>{right}</div> : null}
     </header>
   );
 }
@@ -1054,11 +1114,11 @@ function Landing({ set }) {
               For walis
             </a>
             {!DEMO_SIGNUP_BYPASS ? (
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => set({ step: "signup" })}>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => set({ auth: { ...defaultState.auth, flow: "signin" }, step: "signup" })}>
                 Sign in
               </button>
             ) : null}
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => set({ step: "signup" })}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => set({ auth: { ...defaultState.auth, flow: "signup" }, step: "signup" })}>
               Begin
             </button>
           </nav>
@@ -1091,10 +1151,10 @@ function Landing({ set }) {
               and a 10-profile-a-day cap that respects your time.
             </p>
             <div style={{ display: "flex", gap: 12, marginTop: 32, flexWrap: "wrap" }}>
-              <button type="button" className="btn btn-primary btn-lg" onClick={() => set({ step: "signup" })}>
+              <button type="button" className="btn btn-primary btn-lg" onClick={() => set({ auth: { ...defaultState.auth, flow: "signup" }, step: "signup" })}>
                 Continue with phone <I.arrow size={16} />
               </button>
-              <button type="button" className="btn btn-ghost btn-lg" onClick={() => set({ step: "signup" })}>
+              <button type="button" className="btn btn-ghost btn-lg" onClick={() => set({ auth: { ...defaultState.auth, flow: "signup" }, step: "signup" })}>
                 I&apos;m a wali / guardian
               </button>
             </div>
@@ -1247,10 +1307,10 @@ function Landing({ set }) {
             Sign up takes two minutes. Profile completion is gradual - discoverability unlocks at 80%.
           </p>
           <div style={{ marginTop: 28, display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
-            <button type="button" className="btn btn-primary btn-lg" onClick={() => set({ step: "signup" })}>
+            <button type="button" className="btn btn-primary btn-lg" onClick={() => set({ auth: { ...defaultState.auth, flow: "signup" }, step: "signup" })}>
               Begin
             </button>
-            <button type="button" className="btn btn-ghost btn-lg" onClick={() => set({ step: "signup" })}>
+            <button type="button" className="btn btn-ghost btn-lg" onClick={() => set({ auth: { ...defaultState.auth, flow: "signup" }, step: "signup" })}>
               Read the FAQ
             </button>
           </div>
@@ -1293,6 +1353,8 @@ function Signup({ state, set }) {
   const [country, setCountry] = oS("+91");
   const [loading, setLoading] = oS(false);
   const [error, setError] = oS("");
+  const authFlow = state.auth.flow === "signin" ? "signin" : "signup";
+  const isSignIn = authFlow === "signin";
   const valid = phone.replace(/\D/g, "").length >= 8;
 
   const sendCode = async () => {
@@ -1327,10 +1389,11 @@ function Signup({ state, set }) {
     setError("");
 
     try {
-      const result = await startCustomAuth(phoneE164);
+      const result = await startCustomAuth(phoneE164, { createIfMissing: !isSignIn });
       set({
         auth: {
           ...state.auth,
+          flow: authFlow,
           phone: `${country} ${phone}`,
           phoneE164,
           session: result.Session || "",
@@ -1341,34 +1404,46 @@ function Signup({ state, set }) {
         step: "otp",
       });
     } catch (requestError) {
-      setError(requestError.message || "Could not send OTP. Check Cognito and Twilio configuration.");
+      const fallback = isSignIn
+        ? "Could not find or sign in this phone number. Check the number or create a new account."
+        : "Could not send OTP. Check Cognito and Twilio configuration.";
+      setError(requestError.message || fallback);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <AuthShell step={1} total={4} title="Create demo profile" sub="Continue as a new user. Country defaults to India for this demo.">
+    <AuthShell
+      step={1}
+      total={4}
+      title={isSignIn ? "Sign in with phone" : "Create profile"}
+      sub={isSignIn ? "Enter your existing account phone number to receive an OTP." : "Continue as a new user. Country defaults to India for this demo."}
+    >
       <button className="btn btn-quiet btn-sm" style={{ marginBottom: 18, padding: "6px 0" }} onClick={() => set({ step: "landing" })}>
         <I.arrowL size={14} /> Back to home
       </button>
 
-      <div className="label">Joining as</div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 14 }}>
-        {[
-          { id: "sister", label: "Bride" },
-          { id: "brother", label: "Groom" },
-        ].map((option) => (
-          <button
-            key={option.id}
-            className={`option${state.pov === option.id ? " selected" : ""}`}
-            onClick={() => set({ pov: option.id })}
-          >
-            {option.label}
-            <span className="check" />
-          </button>
-        ))}
-      </div>
+      {!isSignIn ? (
+        <>
+          <div className="label">Joining as</div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 14 }}>
+            {[
+              { id: "sister", label: "Bride" },
+              { id: "brother", label: "Groom" },
+            ].map((option) => (
+              <button
+                key={option.id}
+                className={`option${state.pov === option.id ? " selected" : ""}`}
+                onClick={() => set({ pov: option.id })}
+              >
+                {option.label}
+                <span className="check" />
+              </button>
+            ))}
+          </div>
+        </>
+      ) : null}
 
       <div className="phone-entry-grid" style={{ display: "grid", gridTemplateColumns: "132px 1fr", gap: 8 }}>
         <CountryCodePicker value={country} onChange={setCountry} />
@@ -1387,7 +1462,15 @@ function Signup({ state, set }) {
         disabled={(!valid && !DEMO_SIGNUP_BYPASS) || loading}
         onClick={sendCode}
       >
-        {loading ? "Sending..." : DEMO_SIGNUP_BYPASS ? "Continue" : "Send code"} <I.arrow size={16} />
+        {loading ? "Sending..." : DEMO_SIGNUP_BYPASS ? "Continue" : isSignIn ? "Sign in" : "Send code"} <I.arrow size={16} />
+      </button>
+
+      <button
+        className="btn btn-quiet btn-sm"
+        style={{ width: "100%", marginTop: 12, justifyContent: "center" }}
+        onClick={() => set({ auth: { ...state.auth, flow: isSignIn ? "signup" : "signin" } })}
+      >
+        {isSignIn ? "Create a new account" : "Already have an account? Sign in"}
       </button>
 
       {error ? (
@@ -1507,17 +1590,22 @@ function ThemedSelect({
   multi = false,
   disabled = false,
   className = "",
+  menuPlacement = "down",
+  allowCustomOption = false,
 }) {
   const [open, setOpen] = oS(false);
   const [query, setQuery] = oS("");
   const selectRef = oR(null);
   const normalizedOptions = options.map(toDropdownOption);
   const selectedValues = multi ? (Array.isArray(value) ? value : []) : value ? [value] : [];
-  const selectedOptions = selectedValues.map((entry) => normalizedOptions.find((option) => option.value === entry)).filter(Boolean);
+  const selectedOptions = selectedValues.map((entry) => normalizedOptions.find((option) => option.value === entry) || { value: entry, label: entry }).filter(Boolean);
   const queryText = query.trim().toLowerCase();
-  const filteredOptions = queryText
+  const matchedOptions = queryText
     ? normalizedOptions.filter((option) => option.label.toLowerCase().includes(queryText) || option.value.toLowerCase().includes(queryText))
     : normalizedOptions;
+  const hasExactQueryMatch = normalizedOptions.some((option) => option.label.toLowerCase() === queryText || option.value.toLowerCase() === queryText);
+  const customOption = allowCustomOption && query.trim() && !hasExactQueryMatch ? { value: query.trim(), label: `Use "${query.trim()}"` } : null;
+  const filteredOptions = customOption ? [customOption, ...matchedOptions] : matchedOptions;
 
   oE(() => {
     if (!open) {
@@ -1560,7 +1648,7 @@ function ThemedSelect({
   let lastGroup = "";
 
   return (
-    <div ref={selectRef} className={`themed-select ${className}${open ? " is-open" : ""}${disabled ? " is-disabled" : ""}`}>
+    <div ref={selectRef} className={`themed-select ${className}${open ? " is-open" : ""}${disabled ? " is-disabled" : ""}${menuPlacement === "up" ? " menu-up" : ""}`}>
       <button
         type="button"
         className={`themed-select-trigger${multi ? " multi" : ""}`}
@@ -1832,9 +1920,13 @@ function Otp({ state, set }) {
       };
 
       await syncUserToAppSync(nextState);
-      let restoredState = { ...nextState, step: "kyc" };
+      const isSignIn = nextState.auth.flow === "signin";
+      let restoredState = { ...nextState, step: isSignIn ? "discovery" : "kyc" };
       try {
-        restoredState = await restoreOnboardingFromAppSync(nextState, { routeToNextStep: true });
+        restoredState = await restoreOnboardingFromAppSync(nextState, { routeToNextStep: !isSignIn });
+        if (isSignIn) {
+          restoredState = { ...restoredState, step: "discovery" };
+        }
       } catch (restoreError) {
         console.warn("AppSync onboarding restore failed", restoreError);
       }
@@ -2226,6 +2318,10 @@ function Wali({ state, set }) {
       title="Invite your wali"
       sub="Your guardian will get visibility - not your messages. They can flag concerns; only you accept or decline."
     >
+      <button className="btn btn-quiet btn-sm" style={{ marginBottom: 18, padding: "6px 0" }} onClick={() => set({ step: "intent" })}>
+        <I.arrowL size={14} /> Back to intent
+      </button>
+
       {notice ? (
         <div
           role="status"
@@ -2273,12 +2369,12 @@ function Wali({ state, set }) {
         style={{ marginBottom: 14 }}
       />
 
-      <div className="stack-sm" style={{ display: "flex", gap: 10, marginTop: 18 }}>
-        <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => goToBiodata({ ...value, invited: false })}>
+      <div className="wali-actions" style={{ display: "flex", gap: 10, marginTop: 18 }}>
+        <button className="btn btn-ghost btn-lg" style={{ flex: 1 }} onClick={() => goToBiodata({ ...value, invited: false })}>
           Invite later
         </button>
         <button
-          className="btn btn-primary"
+          className="btn btn-primary btn-lg"
           style={{ flex: 1 }}
           disabled={!valid || !!notice}
           onClick={sendInvite}
@@ -2498,6 +2594,8 @@ function HeightControl({ value, onChange }) {
 
 function Biodata({ state, set }) {
   const [value, setValue] = pS(() => normalizeBiodata(state.biodata));
+  const [profileName, setProfileName] = pS(state.profileName || "");
+  const autosaveReadyRef = oR(false);
   const phoneCountry = detectCountryFromAuth(state.auth);
   const profileCountry = phoneCountry || value.country;
   const cityOptions = getCitiesForCountry(profileCountry);
@@ -2547,6 +2645,9 @@ function Biodata({ state, set }) {
   }, []);
 
   const save = () => {
+    const trimmedProfileName = profileName.trim();
+    if (!trimmedProfileName) return;
+
     const normalized = {
       ...value,
       dob: value.dob && isDobAtLeastMinimumAge(value.dob, minimumAge) ? value.dob : "",
@@ -2557,10 +2658,20 @@ function Biodata({ state, set }) {
       income: formatIncomeValue(value),
     };
 
-    set({ biodata: normalized, profileStatus: { ...state.profileStatus, biodata: true }, step: "islamic" });
-    syncToAppSync("profile", () => syncProfileToAppSync(state, normalized));
+    set({ profileName: trimmedProfileName, biodata: normalized, profileStatus: { ...state.profileStatus, biodata: true } });
+    syncToAppSync("profile", () => syncProfileToAppSync({ ...state, profileName: trimmedProfileName }, normalized, trimmedProfileName));
     syncToAppSync("profile biodata", () => syncProfileBiodataToAppSync(state, normalized));
   };
+
+  oE(() => {
+    if (!autosaveReadyRef.current) {
+      autosaveReadyRef.current = true;
+      return undefined;
+    }
+
+    const timer = window.setTimeout(save, 650);
+    return () => window.clearTimeout(timer);
+  }, [value, profileName, profileCountry, minimumAge, showSpecialization]);
 
   return (
     <>
@@ -2568,10 +2679,17 @@ function Biodata({ state, set }) {
         back={() => set({ step: "profile-hub" })}
         eyebrow="Profile - 1 of 7"
         title="Basic biodata"
-        right={<button className="btn btn-primary btn-sm" onClick={save}>Save and continue</button>}
       />
       <div className="page-content" style={{ padding: "32px", maxWidth: 760 }}>
         <FormGrid>
+          <Field label="Profile name" wide>
+            <input
+              className="input"
+              value={profileName}
+              onChange={(event) => setProfileName(event.target.value)}
+              placeholder={state.pov === "sister" ? "e.g. Aisha" : "e.g. Omar"}
+            />
+          </Field>
           <Field label="Date of birth">
             <ThemedDatePicker value={value.dob} onChange={(dob) => setPatch({ dob })} maxDate={latestSelectableDob} />
           </Field>
@@ -2593,6 +2711,7 @@ function Biodata({ state, set }) {
               options={cityOptions}
               placeholder={profileCountry ? "Search city" : "Country required"}
               searchable
+              allowCustomOption
               disabled={!profileCountry || !cityOptions.length}
             />
           </Field>
@@ -2640,6 +2759,7 @@ function Biodata({ state, set }) {
                 placeholder="Currency"
                 searchable
                 className="currency-select"
+                menuPlacement="up"
               />
             </div>
           </Field>
@@ -2700,10 +2820,21 @@ const Field = ({ label, children, wide }) => (
 
 function IslamicProfile({ state, set }) {
   const [value, setValue] = pS(state.islamic);
+  const autosaveReadyRef = oR(false);
   const save = () => {
-    set({ islamic: value, profileStatus: { ...state.profileStatus, islamic: true }, step: "lifestyle" });
+    set({ islamic: value, profileStatus: { ...state.profileStatus, islamic: true } });
     syncToAppSync("islamic practice", () => syncIslamicPracticeToAppSync(state, value));
   };
+
+  oE(() => {
+    if (!autosaveReadyRef.current) {
+      autosaveReadyRef.current = true;
+      return undefined;
+    }
+
+    const timer = window.setTimeout(save, 650);
+    return () => window.clearTimeout(timer);
+  }, [value]);
 
   const Group = ({ label, options, keyName }) => (
     <div style={{ marginBottom: 26 }}>
@@ -2729,7 +2860,6 @@ function IslamicProfile({ state, set }) {
         back={() => set({ step: "profile-hub" })}
         eyebrow="Profile - 2 of 7"
         title="Your practice"
-        right={<button className="btn btn-primary btn-sm" onClick={save}>Save and continue</button>}
       />
       <div className="page-content" style={{ padding: "32px", maxWidth: 760 }}>
         <p style={{ marginBottom: 28, color: "var(--muted)" }}>
@@ -2776,10 +2906,21 @@ function IslamicProfile({ state, set }) {
 function LifestyleHabits({ state, set }) {
   const emptyLifestyle = createEmptyProfileState().lifestyle;
   const [value, setValue] = pS({ ...emptyLifestyle, ...(state.lifestyle || {}) });
+  const autosaveReadyRef = oR(false);
   const save = () => {
-    set({ lifestyle: value, profileStatus: { ...state.profileStatus, lifestyle: true }, step: "health" });
+    set({ lifestyle: value, profileStatus: { ...state.profileStatus, lifestyle: true } });
     syncToAppSync("lifestyle", () => syncLifestyleToAppSync(state, value));
   };
+
+  oE(() => {
+    if (!autosaveReadyRef.current) {
+      autosaveReadyRef.current = true;
+      return undefined;
+    }
+
+    const timer = window.setTimeout(save, 650);
+    return () => window.clearTimeout(timer);
+  }, [value]);
 
   const Group = ({ label, options, keyName, multi }) => {
     const list = Array.isArray(value[keyName]) ? value[keyName] : [];
@@ -2822,7 +2963,6 @@ function LifestyleHabits({ state, set }) {
         back={() => set({ step: "profile-hub" })}
         eyebrow="Profile - 3 of 7"
         title="Lifestyle"
-        right={<button className="btn btn-primary btn-sm" onClick={save}>Save and continue</button>}
       />
       <div className="page-content" style={{ padding: "32px", maxWidth: 820 }}>
         <p style={{ marginBottom: 28, color: "var(--muted)" }}>
@@ -2850,21 +2990,23 @@ function LifestyleHabits({ state, set }) {
 function HealthAccessibility({ state, set }) {
   const emptyHealth = createEmptyProfileState().health;
   const [value, setValue] = pS({ ...emptyHealth, ...(state.health || {}) });
+  const autosaveReadyRef = oR(false);
   const expanded = value.share === "Yes";
 
   const save = () => {
-    set({ health: value, profileStatus: { ...state.profileStatus, health: true }, step: "goals" });
+    set({ health: value, profileStatus: { ...state.profileStatus, health: true } });
     syncToAppSync("health", () => syncHealthToAppSync(state, value));
   };
-  const skip = () => {
-    const skippedHealth = { ...emptyHealth, share: value.share || "Prefer not to say", partnerPreference: value.partnerPreference };
-    set({
-      health: skippedHealth,
-      profileStatus: { ...state.profileStatus, health: true },
-      step: "goals",
-    });
-    syncToAppSync("health", () => syncHealthToAppSync(state, skippedHealth));
-  };
+
+  oE(() => {
+    if (!autosaveReadyRef.current) {
+      autosaveReadyRef.current = true;
+      return undefined;
+    }
+
+    const timer = window.setTimeout(save, 650);
+    return () => window.clearTimeout(timer);
+  }, [value]);
 
   const Group = ({ label, options, keyName, multi }) => {
     const list = Array.isArray(value[keyName]) ? value[keyName] : [];
@@ -2907,12 +3049,6 @@ function HealthAccessibility({ state, set }) {
         back={() => set({ step: "profile-hub" })}
         eyebrow="Profile - 4 of 7"
         title="Health & Accessibility"
-        right={
-          <div style={{ display: "flex", gap: 8 }}>
-            <button className="btn btn-ghost btn-sm" onClick={skip}>Skip optional</button>
-            <button className="btn btn-primary btn-sm" onClick={save}>Save and continue</button>
-          </div>
-        }
       />
       <div className="page-content" style={{ padding: "32px", maxWidth: 820 }}>
         <p style={{ marginBottom: 28, color: "var(--muted)" }}>
@@ -2981,11 +3117,26 @@ function HealthAccessibility({ state, set }) {
 
 function Goals({ state, set }) {
   const emptyGoals = createEmptyProfileState().goals;
-  const [value, setValue] = pS({ ...emptyGoals, ...(state.goals || {}) });
+  const [value, setValue] = pS({
+    ...emptyGoals,
+    ...(state.goals || {}),
+    preferredLocation: parseDelimitedList(state.goals?.preferredLocation),
+  });
+  const autosaveReadyRef = oR(false);
   const save = () => {
-    set({ goals: value, profileStatus: { ...state.profileStatus, goals: true }, step: "dealbreakers" });
+    set({ goals: value, profileStatus: { ...state.profileStatus, goals: true } });
     syncToAppSync("goals", () => syncGoalsToAppSync(state, value));
   };
+
+  oE(() => {
+    if (!autosaveReadyRef.current) {
+      autosaveReadyRef.current = true;
+      return undefined;
+    }
+
+    const timer = window.setTimeout(save, 650);
+    return () => window.clearTimeout(timer);
+  }, [value]);
   const isGroom = state.pov === "brother";
   const isCurrentlyMarried = state.biodata.marital === "Married";
   const malePolygamyOptions = [
@@ -3048,7 +3199,6 @@ function Goals({ state, set }) {
         back={() => set({ step: "profile-hub" })}
         eyebrow="Profile - 5 of 7"
         title="Goals & marriage preferences"
-        right={<button className="btn btn-primary btn-sm" onClick={save}>Save and continue</button>}
       />
       <div className="page-content" style={{ padding: "32px", maxWidth: 760 }}>
         <Group label="Open to marrying" keyName="marryOpen" multi options={["Never married", "Divorced", "Annulled", "Widowed"]} />
@@ -3111,8 +3261,9 @@ function Goals({ state, set }) {
             value={value.preferredLocation}
             onChange={(preferredLocation) => setValue({ ...value, preferredLocation })}
             options={PREFERRED_LOCATION_OPTIONS}
-            placeholder="Select country or region"
+            placeholder="Select countries or regions"
             searchable
+            multi
           />
         </div>
 
@@ -3120,7 +3271,7 @@ function Goals({ state, set }) {
           <div className="label">Profile sharing consent</div>
           <CheckboxField label="Consent to share your profile without photo" keyName="consentShareProfileWithoutPhoto" />
           <CheckboxField label="Consent to share your photo" keyName="consentSharePhoto" />
-          <CheckboxField label="Photo visibility" keyName="photoVisibility" />
+          <CheckboxField label="Allow unblurred photo visibility after mutual reveal" keyName="photoVisibility" />
           <CheckboxField label="Are you a HLC Member?" keyName="hlcMember" />
         </div>
 
@@ -3141,6 +3292,7 @@ function Goals({ state, set }) {
 
 function DealBreakers({ state, set }) {
   const [list, setList] = pS(state.dealbreakers);
+  const autosaveReadyRef = oR(false);
   const must = [
     "Pray 5x daily",
     "Monogamy only",
@@ -3158,9 +3310,19 @@ function DealBreakers({ state, set }) {
   const mustNot = ["Smoke", "Drink", "Previous marriage"];
   const toggle = (option) => setList(list.includes(option) ? list.filter((entry) => entry !== option) : [...list, option]);
   const save = () => {
-    set({ dealbreakers: list, profileStatus: { ...state.profileStatus, dealbreakers: true }, step: "photos" });
+    set({ dealbreakers: list, profileStatus: { ...state.profileStatus, dealbreakers: true } });
     syncToAppSync("dealbreakers", () => syncDealbreakersToAppSync(state, list));
   };
+
+  oE(() => {
+    if (!autosaveReadyRef.current) {
+      autosaveReadyRef.current = true;
+      return undefined;
+    }
+
+    const timer = window.setTimeout(save, 650);
+    return () => window.clearTimeout(timer);
+  }, [list]);
   const pool = Math.max(40, 600 - list.length * 60);
   const OptionGroup = ({ title, options }) => (
     <div className="card" style={{ padding: 16 }}>
@@ -3188,7 +3350,6 @@ function DealBreakers({ state, set }) {
         back={() => set({ step: "profile-hub" })}
         eyebrow="Profile - 6 of 7"
         title="Deal breakers"
-        right={<button className="btn btn-primary btn-sm" onClick={save}>Save and continue</button>}
       />
       <div className="page-content" style={{ padding: "32px", maxWidth: 760 }}>
         <div className="card" style={{ padding: 18, background: "var(--cream-2)", marginBottom: 22, display: "flex", gap: 12, alignItems: "flex-start" }}>
@@ -3232,6 +3393,7 @@ function DealBreakers({ state, set }) {
 
 function Photos({ state, set }) {
   const [photos, setPhotos] = pS(state.photos);
+  const autosaveReadyRef = oR(false);
   const togglePhoto = (index) => {
     const next = [...photos];
     next[index] = !next[index];
@@ -3239,22 +3401,24 @@ function Photos({ state, set }) {
   };
   const filled = photos.filter(Boolean).length;
 
+  oE(() => {
+    if (!autosaveReadyRef.current) {
+      autosaveReadyRef.current = true;
+      return undefined;
+    }
+
+    const timer = window.setTimeout(() => {
+      set({ photos, profileStatus: { ...state.profileStatus, photos: true } });
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [photos]);
+
   return (
     <>
       <AppHeader
         back={() => set({ step: "profile-hub" })}
         eyebrow="Profile - 7 of 7"
         title="Your photos"
-        right={
-          <div style={{ display: "flex", gap: 8 }}>
-            <button className="btn btn-ghost btn-sm" onClick={() => set({ photos, step: "profile-preview" })}>
-              Preview
-            </button>
-            <button className="btn btn-primary btn-sm" onClick={() => set({ photos, profileStatus: { ...state.profileStatus, photos: true }, step: "profile-hub" })}>
-              Save and finish
-            </button>
-          </div>
-        }
       />
       <div className="page-content" style={{ padding: "32px", maxWidth: 880 }}>
         <p style={{ marginBottom: 22, color: "var(--muted)", maxWidth: 600 }}>
@@ -3412,6 +3576,10 @@ while (QUESTIONS.length < 60) {
 }
 
 function PersonalityIntro({ state, set }) {
+  const answeredCount = Object.keys(state.personality.answers || {}).length;
+  const resumeIndex = Math.min(state.personality.qIndex || answeredCount || 0, QUESTIONS.length - 1);
+  const hasStarted = answeredCount > 0 || (state.personality.qIndex || 0) > 0;
+
   return (
     <>
       <AppHeader
@@ -3442,9 +3610,9 @@ function PersonalityIntro({ state, set }) {
             <button
               className="btn btn-primary btn-lg"
               style={{ marginTop: 28 }}
-              onClick={() => set({ step: "personality-q", personality: { ...state.personality, qIndex: 0 } })}
+              onClick={() => set({ step: "personality-q", personality: { ...state.personality, qIndex: resumeIndex } })}
             >
-              Begin assessment <I.arrow size={16} />
+              {hasStarted ? "Resume assessment" : "Begin assessment"} <I.arrow size={16} />
             </button>
           </div>
 
@@ -3501,29 +3669,28 @@ function PersonalityQ({ state, set }) {
         });
         syncToAppSync("personality", () => syncPersonalityToAppSync(state, personality));
       } else {
-        set({ personality: { ...state.personality, answers, qIndex: next } });
+        const personality = { ...state.personality, answers, qIndex: next };
+        set({ personality });
+        syncToAppSync("personality progress", () => syncPersonalityToAppSync(state, personality));
       }
     }, 280);
   };
 
-  const progress = index / QUESTIONS.length;
+  const goPrevious = () => {
+    if (index <= 0) {
+      set({ step: "personality-intro" });
+      return;
+    }
+
+    set({ personality: { ...state.personality, qIndex: index - 1 } });
+  };
 
   return (
     <>
       <AppHeader
-        back={() => set({ step: "personality-intro" })}
+        back={goPrevious}
         eyebrow={`Question ${index + 1} of ${QUESTIONS.length}`}
         title="Which feels more true for you?"
-        right={
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div style={{ width: 160, height: 4, background: "var(--line)", borderRadius: 999, overflow: "hidden" }}>
-              <div style={{ width: `${progress * 100}%`, height: "100%", background: "var(--teal)", transition: "width .3s ease" }} />
-            </div>
-            <button className="btn btn-quiet btn-sm" onClick={() => set({ step: "profile-hub" })}>
-              Save and exit
-            </button>
-          </div>
-        }
       />
       <div className="page-content" style={{ padding: "48px 32px", maxWidth: 980, margin: "0 auto" }}>
         <div className="resp-3" style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: 24, alignItems: "stretch" }}>
@@ -3735,8 +3902,11 @@ async function signUpPhoneUser(phoneE164) {
   }
 }
 
-async function startCustomAuth(phoneE164) {
-  await signUpPhoneUser(phoneE164);
+async function startCustomAuth(phoneE164, { createIfMissing = true } = {}) {
+  if (createIfMissing) {
+    await signUpPhoneUser(phoneE164);
+  }
+
   return cognitoRequest("InitiateAuth", {
     ClientId: COGNITO_CLIENT_ID,
     AuthFlow: "CUSTOM_AUTH",
@@ -4091,7 +4261,7 @@ async function syncGoalsToAppSync(state, goals) {
         familyBackground: goals.familyBackground || null,
         preferredAgeMin: goals.preferredAgeMin ? Number(goals.preferredAgeMin) : null,
         preferredAgeMax: goals.preferredAgeMax ? Number(goals.preferredAgeMax) : null,
-        preferredLocation: goals.preferredLocation || null,
+        preferredLocation: serializeDelimitedList(goals.preferredLocation) || null,
         consentShareProfileWithoutPhoto: !!goals.consentShareProfileWithoutPhoto,
         consentSharePhoto: !!goals.consentSharePhoto,
         photoVisibility: !!goals.photoVisibility,
@@ -4351,7 +4521,7 @@ function hydrateProfileWorkspaceState(baseState, workspace) {
           familyBackground: goalsRow.familyBackground || "",
           preferredAgeMin: goalsRow.preferredAgeMin ? String(goalsRow.preferredAgeMin) : "",
           preferredAgeMax: goalsRow.preferredAgeMax ? String(goalsRow.preferredAgeMax) : "",
-          preferredLocation: goalsRow.preferredLocation || "",
+          preferredLocation: parseDelimitedList(goalsRow.preferredLocation),
           consentShareProfileWithoutPhoto: !!goalsRow.consentShareProfileWithoutPhoto,
           consentSharePhoto: !!goalsRow.consentSharePhoto,
           photoVisibility: !!goalsRow.photoVisibility,
@@ -4369,6 +4539,7 @@ function hydrateProfileWorkspaceState(baseState, workspace) {
           type: personalityRow.personalityType || null,
           scores: jsonValue(personalityRow.scores, null),
           answers: jsonValue(personalityRow.answers, {}),
+          qIndex: Math.min(Object.keys(jsonValue(personalityRow.answers, {})).length, QUESTIONS.length - 1),
         }
       : baseState.personality,
   };

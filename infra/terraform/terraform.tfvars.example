@@ -12,6 +12,10 @@ auth_lambda_image_tag        = "dev"
 auth_otp_max_attempts        = 3
 twilio_verify_default_channel = "sms"
 
+# Dev-only: skip Twilio and accept auth_otp_dev_code as the OTP. Never set true in production.
+auth_otp_dev_bypass = false
+auth_otp_dev_code   = "123456"
+
 aurora_min_capacity      = 0.5
 aurora_max_capacity      = 4
 enable_app_data_lambda   = false

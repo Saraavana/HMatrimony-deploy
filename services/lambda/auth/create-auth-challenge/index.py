@@ -73,7 +73,14 @@ def handler(event, context):
     if not phone_number:
         raise ValueError("Cognito user is missing phone_number.")
 
-    channel = _send_verification(phone_number)
+    if os.environ.get("OTP_DEV_BYPASS") == "true":
+        logger.warning(
+            "DEV BYPASS: skipping Twilio send for phone_last4=%s",
+            _phone_last4(phone_number),
+        )
+        channel = "dev-bypass"
+    else:
+        channel = _send_verification(phone_number)
 
     response["publicChallengeParameters"] = {
         "delivery": channel,

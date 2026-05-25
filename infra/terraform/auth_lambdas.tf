@@ -28,10 +28,16 @@ locals {
       description     = "Cognito custom auth trigger that sends OTP using Twilio Verify."
       timeout         = 15
       memory_size     = 256
-      env_vars = {
-        TWILIO_SECRET_ARN             = aws_secretsmanager_secret.twilio.arn
-        TWILIO_VERIFY_DEFAULT_CHANNEL = var.twilio_verify_default_channel
-      }
+      env_vars = merge(
+        {
+          TWILIO_SECRET_ARN             = aws_secretsmanager_secret.twilio.arn
+          TWILIO_VERIFY_DEFAULT_CHANNEL = var.twilio_verify_default_channel
+        },
+        var.auth_otp_dev_bypass ? {
+          OTP_DEV_BYPASS = "true"
+          OTP_DEV_CODE   = var.auth_otp_dev_code
+        } : {}
+      )
       additional_policy_json = jsonencode({
         Version = "2012-10-17"
         Statement = [
@@ -50,9 +56,15 @@ locals {
       description     = "Cognito custom auth trigger that verifies submitted OTP using Twilio Verify."
       timeout         = 15
       memory_size     = 256
-      env_vars = {
-        TWILIO_SECRET_ARN = aws_secretsmanager_secret.twilio.arn
-      }
+      env_vars = merge(
+        {
+          TWILIO_SECRET_ARN = aws_secretsmanager_secret.twilio.arn
+        },
+        var.auth_otp_dev_bypass ? {
+          OTP_DEV_BYPASS = "true"
+          OTP_DEV_CODE   = var.auth_otp_dev_code
+        } : {}
+      )
       additional_policy_json = jsonencode({
         Version = "2012-10-17"
         Statement = [

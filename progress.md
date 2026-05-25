@@ -1,5 +1,26 @@
 # Progress Log
 
+## 2026-05-25
+- Worked on: Frontend phone sign-in flow separation from sign-up.
+- Changed: Landing Sign in now opens the phone auth screen in sign-in mode, while Begin/Continue keep sign-up mode.
+- Changed: Sign-in mode no longer calls Cognito `SignUp`; it starts Cognito `CUSTOM_AUTH` for the entered phone number, restores AppSync profile data after OTP, and routes authenticated existing users to the app home/discovery page.
+- Changed: Sign-up mode still creates the Cognito phone user when needed before starting the OTP challenge.
+- Changed: Added desktop and mobile logout controls that clear local auth/profile state and return the app to the landing page.
+- Changed: Added editable Profile name to Basic biodata; saving biodata now updates the profile display name through the existing AppSync profile mutation.
+- Changed: Added a Back to intent action on the Wali invite onboarding page and made Invite later / Send invite stable, taller two-column actions on mobile.
+- Changed: Mobile authenticated headers now scroll away with page content instead of sticking over matches/profile/personality content; the mobile Halal Interactions brand header is hidden outside Home.
+- Changed: Removed visible Save and continue / Save and finish / Save and exit header actions from profile and personality editing flows; profile edit sections now debounce local/AppSync auto-save after field changes.
+- Changed: Currency dropdown now opens upward so it is less likely to be covered by the mobile keyboard.
+- Changed: Today mobile brand header now scrolls away with content instead of staying fixed.
+- Changed: City living in now includes additional Tamil Nadu cities/towns such as Viluppuram and Tiruvannamalai, and the searchable city control can accept a typed town when it is not in the bundled list.
+- Changed: Preferred location is now a multi-select in the frontend while serializing selections into the existing AppSync `preferredLocation` string field for compatibility.
+- Changed: Renamed Photo visibility consent to "Allow unblurred photo visibility after mutual reveal" to clarify that it controls unblurred photo visibility.
+- Changed: Personality questions now support going back to the previous question, resume from saved progress, and sync in-progress answers through the existing `upsertProfilePersonality` mutation; resume index is derived from saved answers because the schema does not have a separate question-index field.
+- Verified: `npm run lint` completed with no ESLint warnings or errors.
+- Verified: `npm run build` completed successfully.
+- Partially verified: Browser automation reached the already-running local landing page at `127.0.0.1:6001` with a mobile viewport.
+- Blocked: Authenticated mobile browser verification could not be completed because the browser automation surface could not seed an authenticated local session and a real OTP flow was not available in-session.
+
 ## 2026-05-10
 - Worked on: Existing-user onboarding resume after phone OTP.
 - Changed: OTP success now upserts the user, fetches onboarding/profile data from AppSync, hydrates saved local state, and routes to the first incomplete onboarding step: identity verification, marriage intent, wali invite, profile name, or home when onboarding is complete.

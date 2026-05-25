@@ -106,6 +106,18 @@
       "status": "blocked",
       "last_verified_at": null,
       "notes": "Responsive implementation is in place: auth screens collapse to mobile, authenticated views get a bottom tab bar, page/header spacing adapts, wide form fields collapse, card grids use safe minmax values, and controls wrap on small screens. Lint and production build pass. Browser/mobile visual QA is blocked because sandboxed dev server startup fails with listen EPERM on 127.0.0.1:6001, and elevated dev-server approval was rejected."
+    },
+    {
+      "id": "AUTH-FRONTEND-1",
+      "priority": 8,
+      "description": "Separate frontend phone sign-in from sign-up, add logout, allow profile name edits from Basic biodata, and fix mobile authenticated profile/discovery/personality behavior.",
+      "verification_steps": [
+        "Run npm run lint.",
+        "Run npm run build."
+      ],
+      "status": "verified",
+      "last_verified_at": "2026-05-25",
+      "notes": "Landing Sign in now opens phone auth in sign-in mode and does not call Cognito SignUp. Sign-up still creates the phone user before custom auth. OTP success for sign-in restores AppSync data and routes to discovery. Desktop and mobile logout clear stored local auth/profile state and return to landing. Basic biodata now includes editable Profile name and saves it through the existing AppSync upsertProfile mutation. Wali invite now has Back to intent and taller mobile actions. Mobile authenticated headers scroll away instead of sticking over content, the Today brand header scrolls away, the mobile brand header is hidden outside Home, profile sections debounce auto-save without visible save buttons, and the currency dropdown opens upward. City living supports additional smaller towns and typed custom town selection. Preferred location is a multi-select in the frontend while using the current AppSync string field. Photo visibility wording now clarifies unblurred visibility after mutual reveal. Personality supports previous question and resume; in-progress answers sync through upsertProfilePersonality and resume index is derived from saved answers. Browser automation reached the local landing page at a mobile viewport; authenticated mobile browser verification remains pending a real OTP/authenticated session."
     }
   ]
 }
